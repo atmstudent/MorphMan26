@@ -118,6 +118,10 @@ def notesToUpdate(last_updated, included_mids):
 
     return mw.col.db.execute(query)
 
+# increase when texts are split into words differently, so that Recalc reads all notes again
+PARSER_VERSION = 2  # 2: MeCab keeps words which are not in its dictionary
+
+
 def mkAllDb(all_db=None):
     t_0, db, TAG = time.time(), mw.col.db, mw.col.tags
     progress(label='Prep work for all.db creation')
@@ -128,14 +132,15 @@ def mkAllDb(all_db=None):
     if not all_db:
         all_db = MorphDb()
 
-    # Recompute everything if preferences changed.
+    # Recompute everything if preferences or the splitting into words changed.
     last_preferences = all_db.meta.get('last_preferences', {})
-    if not last_preferences == get_preferences():
-        print("Preferences changed.  Recomputing all_db...")
+    if not last_preferences == get_preferences() or all_db.meta.get('parser_version') != PARSER_VERSION:
+        print("Preferences or parser changed.  Recomputing all_db...")
         all_db = MorphDb() # Clear all db
         last_updated = 0
     else:
         last_updated = all_db.meta.get('last_updated', 0)
+    all_db.meta['parser_version'] = PARSER_VERSION
 
     fidDb = all_db.fidDb()
     locDb = all_db.locDb(recalc=False)  # fidDb() already forces locDb recalc

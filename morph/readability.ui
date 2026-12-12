@@ -276,7 +276,7 @@
               <item>
                <widget class="QLabel" name="masterFreqEditDescription">
                 <property name="text">
-                 <string>Leave empty to use the included Japanese list. It lacks some common words, such as でも and すみません.</string>
+                 <string>The included Japanese list (TUBELEX) was split with UniDic and lacks some common words, such as でも and すみません.</string>
                 </property>
                 <property name="wordWrap">
                  <bool>true</bool>

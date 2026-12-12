@@ -39,6 +39,10 @@ is_unidic = True
 
 kanji = r'[㐀-䶵一-鿋豈-頻]'
 wide_alpha_num_rx = re.compile(r'[０-９Ａ-Ｚａ-ｚ]')
+# kanji or full-size kana: not just small kana and long vowel marks, as left over from drawn out sounds
+japanese_word_rx = re.compile(r'[あいうえおか-ぢつ-もやゆよら-ろわ-んアイウエオカ-ヂツ-モヤユヨラ-ロワ-ヴ々㐀-䶵一-鿋豈-頻]')
+MECAB_UNKNOWN_MARKER = 'UNKNOWN_WORD'
+UNKNOWN_SUBPOS = '未知語'  # "unknown word"
 
 mecab_source = ""
 
@@ -58,7 +62,21 @@ def getMecabIdentity():
     # identify the mecab being used
     return mecab_source
 
+def getUnknownMorpheme(parts):
+    """A word which is not in MeCab's dictionary, such as many names. Only Japanese words are kept, not
+    words in other alphabets, symbols, drawn out sounds or lone kana."""
+    _marker, word, pos, subPos = parts
+    word = word.strip()
+    if not japanese_word_rx.search(word) or (len(word) == 1 and not re.match(kanji, word)) or pos in MECAB_POS_BLACKLIST or subPos in MECAB_SUBPOS_BLACKLIST:
+        return None
+    # MeCab guesses the part of speech from the sentence: use fixed tags, so that a word is always the same one
+    return Morpheme(word, word, word, word, '名詞', UNKNOWN_SUBPOS)
+
+
 def getMorpheme(parts):
+    if len(parts) == 4 and parts[0] == MECAB_UNKNOWN_MARKER:
+        return getUnknownMorpheme(parts)
+
     if is_unidic:
         if len(parts) != MECAB_NODE_LENGTH_UNIDIC:
             return None
@@ -155,7 +173,7 @@ def spawnMecab(base_cmd, startupinfo):
 
     args = ['--node-format=%s\r' % ('\t'.join(node_parts),),
             '--eos-format=\n',
-            '--unk-format=']
+            '--unk-format=%s\r' % ('\t'.join([MECAB_UNKNOWN_MARKER, '%m', '%f[0]', '%f[1]']),)]
     return spawnCmd(base_cmd + args, startupinfo)
 
 

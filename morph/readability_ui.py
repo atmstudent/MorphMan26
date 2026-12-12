@@ -311,7 +311,7 @@ class Ui_ReadabilityDialog(object):
         self.masterFreqEdit.setToolTip(_translate("ReadabilityDialog", "A list of how common each word is: an instance_freq_report.txt file, a word count report or one word per line, most common first. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words."))
         self.convertListButton.setText(_translate("ReadabilityDialog", "Convert and load"))
         self.convertListButton.setToolTip(_translate("ReadabilityDialog", "This list is converted each time you press Analyze. Convert it once, save the result next to it as ..._morphman.txt and use that instead."))
-        self.masterFreqEditDescription.setText(_translate("ReadabilityDialog", "Leave empty to use the included Japanese list. It lacks some common words, such as でも and すみません."))
+        self.masterFreqEditDescription.setText(_translate("ReadabilityDialog", "The included Japanese list (TUBELEX) was split with UniDic and lacks some common words, such as でも and すみません."))
         self.knownMorphsLabel.setText(_translate("ReadabilityDialog", "Known Morphs DB"))
         self.knownMorphsLabel.setToolTip(_translate("ReadabilityDialog", "The .db file with the words you already know, normally MorphMan\'s known.db."))
         self.knownMorphsButton.setText(_translate("ReadabilityDialog", "..."))

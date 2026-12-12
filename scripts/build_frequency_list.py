@@ -12,7 +12,7 @@ import lzma
 import re
 import sys
 
-from morph.mecab_wrapper import getMorphemesMecab
+from morph.mecab_wrapper import getMorphemesMecab, UNKNOWN_SUBPOS
 
 OUTPUT = 'morph/data/japanese_frequency.txt'
 SIZE = 30000
@@ -39,7 +39,7 @@ def main(source):
             continue  # MorphMan splits this word differently
         m = morphs[0]
         # out of context MeCab often misreads particles and auxiliary verbs, so trust the corpus for those
-        pos = next((p for p in ('助詞', '助動詞') if row[pos_col].startswith(p)), m.pos)
+        pos = next((p for p in ('助詞', '助動詞') if row[pos_col].startswith(p) and m.subPos != UNKNOWN_SUBPOS), m.pos)
         key = (m.norm, m.base, m.read, pos, m.subPos)
         counts[key] = counts.get(key, 0) + count
         covered += count

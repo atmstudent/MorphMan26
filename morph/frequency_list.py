@@ -11,6 +11,7 @@ import csv
 import io
 import os
 
+from .mecab_wrapper import UNKNOWN_SUBPOS
 from .morphemes import Morpheme
 
 # Word lists have no counts, so they are estimated from the rank: the n-th most common word of a language
@@ -118,7 +119,7 @@ def read_frequency_list(path, morphemizer, progress=None):
         m = morphs[0]
         pos, sub_pos = m.pos, m.subPos
         # a single word lacks context, so MeCab's own tags from the report are more reliable
-        if listed_pos and len(listed_pos) > 1 and morphemizer.getName() == 'MecabMorphemizer':
+        if listed_pos and len(listed_pos) > 1 and morphemizer.getName() == 'MecabMorphemizer' and m.subPos != UNKNOWN_SUBPOS:
             pos, sub_pos = listed_pos[0], listed_pos[1]
         entries.append((Morpheme(m.norm, m.base, m.base, m.read, pos, sub_pos), count))
 

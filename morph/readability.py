@@ -505,6 +505,7 @@ class AnalyzerDialog(QDialog):
         self.showBundledList()
         self.ui.convertListButton.clicked.connect(lambda _checked: self.convertList())
         self.ui.masterFreqEdit.textChanged.connect(lambda _text: self.showConvertButton())
+        self.ui.masterFreqEdit.textChanged.connect(lambda _text: self.showBundledList())
 
         # Default settings
         self.ui.inputPathEdit.setText(cfg('Option_AnalysisInputPath'))
@@ -550,6 +551,7 @@ class AnalyzerDialog(QDialog):
             (self.ui.processLinesCheckBox, 'Option_ProcessLines'))]
 
         self.showConvertButton()
+        self.showBundledList()
 
         self.ui.analyzeButton.clicked.connect(lambda le: self.onAnalyze())
         self.ui.closeButton.clicked.connect(lambda le: self.close())
@@ -708,7 +710,8 @@ class AnalyzerDialog(QDialog):
         """Say in the empty field, and below it, that there is a list anyway"""
         bundled = bundledFrequencyList(self.morphemizer()) is not None
         self.ui.masterFreqEdit.setPlaceholderText('Empty: the included Japanese list' if bundled else '')
-        self.ui.masterFreqEditDescription.setVisible(bundled)
+        # the note is about the included list, which is only used when no other one is chosen
+        self.ui.masterFreqEditDescription.setVisible(bundled and not self.ui.masterFreqEdit.text().strip())
 
     def showConvertButton(self):
         self.ui.convertListButton.setVisible(list_needs_converting(self.ui.masterFreqEdit.text()))
