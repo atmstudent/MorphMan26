@@ -4,6 +4,7 @@ The source is the base form list of TUBELEX (Japanese YouTube subtitles), https:
   frequencies/tubelex-ja-base-pos.tsv.xz
 
 Every word is run through the MeCab which comes with MorphMan, so that it matches what MorphMan reads on cards.
+TUBELEX was split with UniDic, so words which that splits and MorphMan does not (でも, すみません) are missing.
 Needs Anki's Python packages. From the add-on folder:
   PYTHONPATH=. python scripts/build_frequency_list.py path/to/tubelex-ja-base-pos.tsv.xz
 """

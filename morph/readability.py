@@ -13,13 +13,14 @@ from pathlib import Path
 import pickle as pickle
 import re
 import sqlite3
+import time
 from collections import namedtuple
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import contextmanager, redirect_stdout, redirect_stderr
 
 from aqt.qt import *
 from aqt import colors
 from aqt.theme import theme_manager
-from aqt.utils import disable_help_button, restoreGeom, saveGeom
+from aqt.utils import askUser, disable_help_button, restoreGeom, saveGeom, showWarning
 
 isSupportingWebSockets = False
 try:
@@ -34,7 +35,8 @@ except:
 
 from .morphemes import Morpheme, MorphDb, getMorphemes, altIncludesMorpheme
 from .morphemizer import getAllMorphemizers
-from .frequency_list import read_frequency_list, WORD_LIST
+from .frequency_list import read_frequency_list, save_frequency_list, list_needs_converting, converted_path, \
+    is_converted_list, WORD_LIST
 from .preferences import get_preference as cfg, get_default_preference, update_preferences
 from .util import mw
 from anki.utils import strip_html
@@ -501,6 +503,8 @@ class AnalyzerDialog(QDialog):
         self.ui.morphemizerComboBox.currentIndexChanged.connect(lambda idx: self.save_morphemizer())
         self.ui.morphemizerComboBox.currentIndexChanged.connect(lambda idx: self.showBundledList())
         self.showBundledList()
+        self.ui.convertListButton.clicked.connect(lambda _checked: self.convertList())
+        self.ui.masterFreqEdit.textChanged.connect(lambda _text: self.showConvertButton())
 
         # Default settings
         self.ui.inputPathEdit.setText(cfg('Option_AnalysisInputPath'))
@@ -545,6 +549,8 @@ class AnalyzerDialog(QDialog):
             (self.ui.groupByDirCheckBox, 'Option_GroupByDir'),
             (self.ui.processLinesCheckBox, 'Option_ProcessLines'))]
 
+        self.showConvertButton()
+
         self.ui.analyzeButton.clicked.connect(lambda le: self.onAnalyze())
         self.ui.closeButton.clicked.connect(lambda le: self.close())
 
@@ -559,6 +565,7 @@ class AnalyzerDialog(QDialog):
         self.migaku_dict_db_path = migakuDictDbPath()
 
         # Analysis server stuff (todo - move to a different dialog maybe?)
+        self.last_repaint = 0
         self.freq_set = None
         self.freq_db = None
         self.orig_known_db = None
@@ -698,9 +705,72 @@ class AnalyzerDialog(QDialog):
         
 
     def showBundledList(self):
-        """Say in the empty field that there is a list anyway"""
-        self.ui.masterFreqEdit.setPlaceholderText(
-            'Empty: the included Japanese list' if bundledFrequencyList(self.morphemizer()) else '')
+        """Say in the empty field, and below it, that there is a list anyway"""
+        bundled = bundledFrequencyList(self.morphemizer()) is not None
+        self.ui.masterFreqEdit.setPlaceholderText('Empty: the included Japanese list' if bundled else '')
+        self.ui.masterFreqEditDescription.setVisible(bundled)
+
+    def showConvertButton(self):
+        self.ui.convertListButton.setVisible(list_needs_converting(self.ui.masterFreqEdit.text()))
+
+    def showStep(self, message):
+        """Update the progress window while the analysis keeps Anki busy"""
+        mw.progress.update(label=message)
+        self.keepResponsive(force=True)
+
+    def keepResponsive(self, force=False):
+        """Let Qt repaint and show the progress window during long loops"""
+        if force or time.monotonic() - self.last_repaint > 0.1:
+            QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+            self.last_repaint = time.monotonic()
+
+    def readFrequencyList(self, path, morphemizer):
+        return read_frequency_list(path, morphemizer, lambda done, total: self.showStep(
+            'Reading the frequency list (%d%%)' % (100 * done // total)))
+
+    @contextmanager
+    def busy(self, button, busy_text, message):
+        """Show a progress window and a changed button while working"""
+        text = button.text()
+        button.setText(busy_text)
+        button.setEnabled(False)
+        mw.progress.start(label=message, parent=self, immediate=True)
+        try:
+            self.showStep(message)
+            yield
+        finally:
+            mw.progress.finish()
+            button.setText(text)
+            button.setEnabled(True)
+
+    def convertList(self):
+        source = self.ui.masterFreqEdit.text()
+        target = converted_path(source)
+        if os.path.exists(target) and not is_converted_list(target) \
+                and not askUser('%s already exists. Replace it?' % target, parent=self):
+            return
+
+        morphemizer = self.morphemizer()
+        self.clearOutput()
+        self.ui.tabWidget.setCurrentIndex(0)
+        try:
+            with self.busy(self.ui.convertListButton, 'Converting...', 'Converting the frequency list...'):
+                entries, list_format, skipped = self.readFrequencyList(source, morphemizer)
+                if entries:
+                    words = save_frequency_list(target, entries, list_format, os.path.basename(source),
+                                                morphemizer.getDescription())
+        except (OSError, UnicodeError) as error:
+            showWarning('The list could not be converted:\n%s' % error, parent=self)
+            return
+        if not entries:
+            showWarning('No words in this list could be read with the chosen morphemizer.', parent=self)
+            return
+
+        self.writeOutput("Saved %d words to '%s', and selected it.\n" % (words, target))
+        if skipped:
+            self.writeOutput("Left out %d words which the morphemizer does not read as single words.\n" % skipped)
+        self.ui.masterFreqEdit.setText(target)
+        update_preferences({'Option_MasterFrequencyListPath': target})
 
     def morphemizer(self):
         return self.ui.morphemizerComboBox.getCurrent()
@@ -868,6 +938,10 @@ class AnalyzerDialog(QDialog):
         return sorted(found.values(), key=lambda x: x.score, reverse=True)
 
     def onAnalyze(self):
+        with self.busy(self.ui.analyzeButton, 'Analyzing...', 'Loading word lists...'):
+            self.analyze()
+
+    def analyze(self):
         self.clearOutput()
 
         morphemizer = self.morphemizer()
@@ -969,7 +1043,7 @@ class AnalyzerDialog(QDialog):
             self.writeOutput("Using the included Japanese frequency list.\n")
 
         if os.path.isfile(master_freq_path):
-            entries, list_format, skipped = read_frequency_list(master_freq_path, morphemizer)
+            entries, list_format, skipped = self.readFrequencyList(master_freq_path, morphemizer)
             for m, instances in entries:
                 self.master_db.addMorph(m, instances)
                 self.master_total_instances += instances
@@ -1137,6 +1211,7 @@ class AnalyzerDialog(QDialog):
                 srt_count = 0
 
                 def parse_text(loc_corpus, text):
+                    self.keepResponsive()
                     text = strip_html(text)
                     parsed_morphs = getMorphemes(morphemizer, text)
                     if len(parsed_morphs) == 0:
@@ -1239,10 +1314,8 @@ class AnalyzerDialog(QDialog):
                 headers += ["% Known Lines", "% i+1 Lines"]
             self.writeOutput('\t'.join(headers) + '\n')
 
-            mw.progress.start( label='Measuring readability', max=len(list_of_files), immediate=True )
             for n, file_path in enumerate(sorted(list_of_files, key=natural_keys)):
-                mw.progress.update(value=n, label='Parsing (%d/%d) %s' % (
-                    n + 1, len(list_of_files), os.path.basename(file_path)))
+                self.showStep('Parsing (%d/%d) %s' % (n + 1, len(list_of_files), os.path.basename(file_path)))
                 if os.path.isfile(file_path):
                     corp_name = os.path.relpath(file_path, Path(input_path).parent)
                     measure_readability(file_path, corp_name)
@@ -1258,8 +1331,7 @@ class AnalyzerDialog(QDialog):
                 i_loc_str = get_loc_str(corpus_db.ordered_locs[i][0])
                 j = i + 1
 
-                mw.progress.update(value=i, label='Updating (%d/%d) %s' % (
-                    i + 1, total_locs, i_loc_str))
+                self.showStep('Updating (%d/%d) %s' % (i + 1, total_locs, i_loc_str))
                 
                 while j < total_locs:
                     j_loc = corpus_db.ordered_locs[j]
@@ -1277,7 +1349,6 @@ class AnalyzerDialog(QDialog):
             #    proc_file_result(loc, loc_corpus)
 
             self.writeOutput('\nUsed morphemizer: %s\n' % morphemizer.getDescription())
-            mw.progress.finish()
 
             if PROFILE_PARSING:
                 pr.disable()

@@ -9,6 +9,7 @@ The words of the last two are run through the chosen morphemizer, to match what 
 """
 import csv
 import io
+import os
 
 from .morphemes import Morpheme
 
@@ -17,6 +18,9 @@ from .morphemes import Morpheme
 TOP_WORD_COUNT = 400000
 
 MORPHMAN, COUNT_REPORT, WORD_LIST = 'morphman', 'count_report', 'word_list'
+
+CONVERTED_SUFFIX = '_morphman.txt'
+CONVERTED_MARKER = '# Master Frequency List converted by MorphMan'
 
 
 def _is_number(text, kind=int):
@@ -36,18 +40,63 @@ def detect_format(rows):
     return MORPHMAN
 
 
-def read_frequency_list(path, morphemizer):
+def _data_rows(f):
+    # quotes are ordinary characters in word lists
+    return (row for row in csv.reader(f, delimiter='\t', quoting=csv.QUOTE_NONE)
+            if row and not row[0].startswith('#'))
+
+
+def list_needs_converting(path):
+    """Whether the file is a list in one of the layouts which have to be converted. Only reads its start."""
+    if not os.path.isfile(path):
+        return False
+    try:
+        with io.open(path, encoding='utf-8-sig') as f:
+            first = next(_data_rows(f), None)
+    except (OSError, UnicodeError, csv.Error):
+        return False
+    return first is not None and detect_format([first]) != MORPHMAN
+
+
+def converted_path(path):
+    return os.path.splitext(path)[0] + CONVERTED_SUFFIX
+
+
+def is_converted_list(path):
+    with io.open(path, encoding='utf-8', errors='replace') as f:
+        return f.readline().startswith(CONVERTED_MARKER)
+
+
+def save_frequency_list(path, entries, list_format, source_name, morphemizer_name):
+    """Writes entries in MorphMan's layout and returns the number of words written"""
+    counts = {}
+    for m, count in entries:
+        key = (m.norm, m.base, m.read, m.pos, m.subPos)
+        counts[key] = counts.get(key, 0) + count
+
+    with io.open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('%s from %s with %s.\n' % (CONVERTED_MARKER, source_name, morphemizer_name))
+        if list_format == WORD_LIST:
+            f.write('# The source has no counts: these are estimated from the order of its words.\n')
+        f.write('# count, norm, base, reading, part of speech, subtype\n')
+        for key, count in sorted(counts.items(), key=lambda item: -item[1]):
+            f.write('%d\t%s\n' % (count, '\t'.join(key)))
+    return len(counts)
+
+
+def read_frequency_list(path, morphemizer, progress=None):
     """Returns (entries, format, skipped): entries are (Morpheme, count) pairs, and skipped is the number
-    of words which the morphemizer does not read as that one word."""
+    of words which the morphemizer does not read as that one word.
+    progress(done, total) is called now and then while working."""
     with io.open(path, encoding='utf-8-sig') as f:
-        # quotes are ordinary characters in word lists
-        rows = [row for row in csv.reader(f, delimiter='\t', quoting=csv.QUOTE_NONE)
-                if row and not row[0].startswith('#')]
+        rows = list(_data_rows(f))
 
     list_format = detect_format(rows)
     entries = []
     skipped = 0
     for rank, row in enumerate(rows, 1):
+        if progress and rank % 1000 == 0:
+            progress(rank, len(rows))
         if list_format == MORPHMAN:
             try:
                 entries.append((Morpheme(row[1], row[2], row[2], row[3], row[4], row[5]), int(row[0])))

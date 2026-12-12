@@ -261,7 +261,27 @@
                   </property>
                  </widget>
                 </item>
+                <item>
+                 <widget class="QPushButton" name="convertListButton">
+                  <property name="text">
+                   <string>Convert and load</string>
+                  </property>
+                  <property name="toolTip">
+                   <string>This list is converted each time you press Analyze. Convert it once, save the result next to it as ..._morphman.txt and use that instead.</string>
+                  </property>
+                 </widget>
+                </item>
                </layout>
+              </item>
+              <item>
+               <widget class="QLabel" name="masterFreqEditDescription">
+                <property name="text">
+                 <string>Leave empty to use the included Japanese list. It lacks some common words, such as でも and すみません.</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
               </item>
               <item>
                <widget class="QLabel" name="knownMorphsLabel">

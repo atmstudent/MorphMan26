@@ -26,8 +26,10 @@ takes priority over the default in that file, but not over an override.
 
 The Readability Analyzer comes with a Japanese word frequency list, made from the subtitle counts of
 [TUBELEX](https://github.com/naist-nlp/tubelex) (see `morph/data/japanese_frequency_LICENSE.txt`). It is used when no
-Master Frequency List is chosen. Your own list can be MorphMan's `instance_freq_report.txt`, a word count report
+Master Frequency List is chosen. Its source splits words differently from MorphMan, so
+some common ones (でも, だから, すみません) are missing; a list counted with MeCab's IPA dictionary works better. Your own list can be MorphMan's `instance_freq_report.txt`, a word count report
 (count, word, rank, rank, %, total %, part of speech; tab separated) or one word per line, most common first.
+The last two are converted on every analysis; **Convert and load** saves the result next to the list as `..._morphman.txt`.
 
 MorphMan supports the following languages:
 
