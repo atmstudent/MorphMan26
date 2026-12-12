@@ -417,29 +417,8 @@ def morphGraphs(args, kwargs):
     self = args[0]
     old = kwargs['_old']
 
-    # Try to use get_start_end_chunk if it exists to get the bucketing parameters
-    # so the plugin graphs are consistent with Anki's other graphs.  This function only
-    # exists for recent versions of Anki.
-    if hasattr(self, "get_start_end_chunk"):
-        start_not_used, num_buckets, bucket_size_days = self.get_start_end_chunk()
-
-    # Fallback for older versions of Anki without this method.  Backporting the newer logic is
-    # a bit complicated.  Note that the fallback values for type 2 don't work well for decks where
-    # the deck life is very short (e.g. one or two months), but we'll just have to live with this.
-    # The best option is for users to use Anki 2.1.
-    else:
-        if self.type == 0:
-            # type 0 = past month
-            num_buckets = 31
-            bucket_size_days = 1
-        elif self.type == 1:
-            # type 1 = past year
-            num_buckets = 52
-            bucket_size_days = 7
-        else:
-            # type 2 = deck life
-            num_buckets = None
-            bucket_size_days = 31
+    # use the same buckets as Anki's own graphs
+    _start, num_buckets, bucket_size_days = self.get_start_end_chunk()
 
     stats = get_stats(
         self,

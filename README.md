@@ -1,51 +1,49 @@
 # MorphMan
 
-<a title="Rate on AnkiWeb" href="https://ankiweb.net/shared/info/900801631"><img src="https://glutanimate.com/logos/ankiweb-rate.svg"></a>
-<br>
 MorphMan is an Anki addon that tracks what words you know, and utilizes that information to optimally reorder language cards. This
 **greatly** optimizes your learning queue, as you will only see sentences with exactly one unknown word (see
 [i+1 principle](https://massimmersionapproach.com/table-of-contents/anki/morphman/#glossary) for a more detailed explanation).
 
-# Installation (Anki 2.1)
+# Installation
 
-Install MorphMan via [AnkiWeb](https://ankiweb.net/shared/info/900801631)
+This version is for **Anki 26.09**. It is not the version published on AnkiWeb, which does not work with current Anki.
 
-# Installation (Anki 2.0)
+Put this folder into Anki's add-on folder (in Anki: _Tools -> Add-ons -> View Files_) as `addons21/MorphMan`, then
+restart Anki. MorphMan appears as a submenu under _Tools_.
 
-To install MorphMan, download the latest .zip archive from [here](https://github.com/kaegi/MorphMan/releases)
-and extract the files to your Anki2/addons\_ (To find your Anki folder on Windows, enter "%appdata%" in the file explorer).
-Your folder structure should look like this:
-
-- _Anki2/addons/morphman.py_
-- _Anki2/addons/morph/\*allFilesAndDirectories\*_
-
-After restarting Anki, you should see an entry called _morphman_ under _Tools -> Add-ons_.
-You can find information and troubleshooting tips [here](https://github.com/kaegi/MorphMan/wiki/Installation).
+Back up your collection before the first Recalc: it rewrites fields, tags and the order of new cards.
 
 # Usage
+
+1. Add the field `MorphMan_FocusMorph` to your note types. The other fields listed under _Preferences -> Extra Fields_
+   are optional.
+2. Choose note types, fields and a morphemizer under _Tools -> MorphMan -> Preferences -> Note Filter_.
+3. Run _Tools -> MorphMan -> Recalc_. It runs in the background and can be undone as one step.
+
+Every option is explained in the Preferences window. File paths and database switches can only be changed in
+`morph/config.py`, which also allows overrides per profile, note type and deck. A value saved in the Preferences window
+takes priority over the default in that file, but not over an override.
 
 MorphMan supports the following languages:
 
 - languages with spaces: **English**, **Russian**, **Spanish**, **Korean**, **Hindi**, **etc.**
-- **Japanese**: You must additionally install the _[Japanese Support](https://ankiweb.net/shared/info/3918629684)_ Anki addon
-- **Chinese**: For Anki 2.0, please use [Jieba-Morph](https://github.com/NinKenDo64/Jieba-Morph). Chinese is included in Morphman for Anki 2.1
-- **CJK Characters**: Morphemizer that splits sentence into characters and filters for Chinese-Japanese-Korean logographic/idiographic characters.
-- more languages can be added on request if morpheme-splitting-tools are available for it
+- **Japanese**: uses MeCab from the _[Japanese Support](https://ankiweb.net/shared/info/3918629684)_ add-on if it is
+  installed, otherwise the copy included with MorphMan, otherwise a `mecab` installed on your system.
+- **Chinese**: included.
+- **CJK Characters**: splits sentences into characters and keeps the Chinese-Japanese-Korean ideographs.
 
 See Matt VS Japan's [video tutorial](https://www.youtube.com/watch?v=dVReg8_XnyA)
 and accompanying [blog post](https://web.archive.org/web/20201220134610/https://massimmersionapproach.com/table-of-contents/anki/morphman/).
 See the [MorphMan wiki](https://github.com/kaegi/MorphMan/wiki) for more information.
 
 # Development
-- Set up local environment:
-  - The best is to use a Python virtual environment and install prebuilt Anki wheels:
+- Set up a virtual environment with the Anki packages:
     ```
-    python -m virtualenv pyenv
+    python3.13 -m venv pyenv
     source pyenv/bin/activate
-    python -m pip install aqt==2.1.54 anki==2.1.54 pyqtwebengine pylint
+    python -m pip install anki==26.9.5 aqt==26.9.5 PyQt6 PyQt6-WebEngine pylint
     export PYTHONPATH=./
     ```
 - Run tests: `python test.py`
-- Build Qt Developer UI with `python scripts/build_ui.py`
-- Install git commit hook to run tests and pylint
-  ` scripts/setup_dev.sh`
+- Rebuild the Qt Designer files with `python scripts/build_ui.py`
+- Install the git commit hook which runs the tests and pylint with `scripts/setup_dev.sh`

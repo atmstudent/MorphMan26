@@ -10,23 +10,19 @@ from anki.tags import TagManager
 from functools import partial
 
 import aqt.main
-from anki.utils import split_fields, join_fields, strip_html, int_time, field_checksum
+from anki.collection import OpChanges
+from aqt.operations import CollectionOp
+from aqt.errors import show_exception
+from anki.utils import split_fields, join_fields, strip_html
 
 from .morphemes import Location, Morpheme
 from . import stats
 from . import util
-from .morphemes import MorphDb, AnkiDeck, getMorphemes
+from .morphemes import MorphDb, AnkiDeck, getMorphemes, MORPHDB_MIGRATION_MESSAGE
 from .morphemizer import getMorphemizerByName
-from .util import printf, mw, errorMsg, getFilterByMidAndTags, getReadEnabledModels, getModifyEnabledModels
+from .util import printf, mw, errorMsg, infoMsg, getFilterByMidAndTags, getReadEnabledModels, getModifyEnabledModels
 from .preferences import get_preference as cfg, get_preferences
 from .util_external import memoize
-
-# hack: typing is compile time anyway, so, nothing bad happens if it fails, the try is to support anki < 2.1.16
-try:
-    from aqt.pinnedmodules import typing  # pylint: disable=W0611 # See above hack comment
-    from typing import Dict, Set
-except ImportError:
-    pass
 
 # not all anki verions have profiling features
 doProfile = False
@@ -39,6 +35,15 @@ except:
 
 # only for jedi-auto-completion
 assert isinstance(mw, aqt.main.AnkiQt)
+
+
+class RecalcError(Exception):
+    """A problem with the setup, to be shown to the user"""
+
+
+def progress(label=None, value=None, max=None):
+    """Update the progress window. Recalc runs in the background, so this has to be handed to the main thread"""
+    mw.taskman.run_on_main(lambda: mw.progress.update(label=label, value=value, max=max))
 
 
 @memoize
@@ -62,11 +67,6 @@ def extractFieldData(field_name, fields, mid):
     """
     idx = getFieldIndex(field_name, mid)
     return strip_html(split_fields(fields)[idx])
-
-
-@memoize
-def getSortFieldIndex(mid):
-    return mw.col.models.get(mid)['sortf']
 
 
 def setField(mid, fs, k, v):  # nop if field DNE
@@ -119,11 +119,8 @@ def notesToUpdate(last_updated, included_mids):
     return mw.col.db.execute(query)
 
 def mkAllDb(all_db=None):
-    from . import config
-    importlib.reload(config)
     t_0, db, TAG = time.time(), mw.col.db, mw.col.tags
-    mw.progress.start(label='Prep work for all.db creation',
-                      immediate=True)
+    progress(label='Prep work for all.db creation')
     # for providing an error message if there is no note that is used for processing
     N_enabled_notes = 0
 
@@ -149,15 +146,12 @@ def mkAllDb(all_db=None):
     notes = notesToUpdate(last_updated, included_mids)
     N_notes = len(notes)
 
-    mw.progress.finish()
-    mw.progress.start(label='Generating all.db data',
-                      max=N_notes,
-                      immediate=True)
+    progress(label='Generating all.db data', value=0, max=N_notes)
 
     for i, (nid, mid, flds, guid, tags, maxmat) in enumerate(notes):
 
         if i % 500 == 0:
-            mw.progress.update(value=i)
+            progress(value=i, max=N_notes)
 
         ts = TAG.split(tags)
         mid_cfg = getFilterByMidAndTags(mid, ts)
@@ -184,10 +178,10 @@ def mkAllDb(all_db=None):
                 continue
             except TypeError:
                 mname = mw.col.models.get(mid)['name']
-                errorMsg('Failed to get field "{field}" from a note of model "{model}". Please fix your Note Filters '
-                         'under MorphMan > Preferences to match your collection appropriately.'.format(
-                             model=mname, field=fieldName))
-                return
+                raise RecalcError(
+                    'Failed to get field "{field}" from a note of model "{model}". Please fix your Note Filters '
+                    'under MorphMan > Preferences to match your collection appropriately.'.format(
+                        model=mname, field=fieldName))
             assert maxmat!=None, "Maxmat should not be None"
 
             loc = fidDb.get((nid, guid, fieldName), None)
@@ -210,12 +204,11 @@ def mkAllDb(all_db=None):
 
     printf('Processed %d notes in %f sec' % (N_notes, time.time() - t_0))
 
-    mw.progress.update(label='Creating all.db objects')
+    progress(label='Creating all.db objects')
     old_meta = all_db.meta
     all_db.clear()
     all_db.addFromLocDb(locDb)
     all_db.meta = old_meta
-    mw.progress.finish()
     return all_db
 
 def filterDbByMat(db, mat):
@@ -228,11 +221,12 @@ def filterDbByMat(db, mat):
 
 
 def updateNotes(allDb):
-    t_0, now, db = time.time(), int_time(), mw.col.db
+    """Returns the known db and the changes made to the collection"""
+    t_0, db = time.time(), mw.col.db
 
     TAG = mw.col.tags  # type: TagManager
-    ds, nid2mmi = [], {}
-    mw.progress.start(label='Updating data', immediate=True)
+    changed_notes, nid2mmi = [], {}
+    progress(label='Updating data')
     fidDb = allDb.fidDb(recalc=True)
     loc_db = allDb.locDb(recalc=False)  # type: Dict[Location, Set[Morpheme]]
 
@@ -243,14 +237,14 @@ def updateNotes(allDb):
     badLengthTag = cfg('Tag_BadLength')
 
     # handle secondary databases
-    mw.progress.update(label='Creating seen/known/mature from all.db')
+    progress(label='Creating seen/known/mature from all.db')
     seenDb = filterDbByMat(allDb, cfg('threshold_seen'))
     knownDb = filterDbByMat(allDb, cfg('threshold_known'))
     matureDb = filterDbByMat(allDb, cfg('threshold_mature'))
-    mw.progress.update(label='Loading priority.db')
+    progress(label='Loading priority.db')
     priorityDb = MorphDb(cfg('path_priority'), ignoreErrors=True)
 
-    mw.progress.update(label='Loading frequency.txt')
+    progress(label='Loading frequency.txt')
     frequencyListPath = cfg('path_frequency')
     frequency_map = {}
     frequency_has_morphemes = False
@@ -332,15 +326,12 @@ def updateNotes(allDb):
     query_results = db.execute(query)
 
     N_notes = len(query_results)
-    mw.progress.finish()
-    mw.progress.start(label='Updating notes',
-                      max=N_notes,
-                      immediate=True)
+    progress(label='Updating notes', value=0, max=N_notes)
 
     for i, (nid, mid, flds, guid, tags, maxtype) in enumerate(query_results):
         ts = TAG.split(tags)
         if i % 500 == 0:
-            mw.progress.update(value=i)
+            progress(value=i, max=N_notes)
 
         C = partial(cfg, model_id=mid)
 
@@ -515,22 +506,16 @@ def updateNotes(allDb):
             unnecessary = [priorityTag, tooShortTag, tooLongTag]
             ts = [tag for tag in ts if tag not in unnecessary]
 
-        # update sql db
-        tags_ = TAG.join(ts)
-        flds_ = join_fields(fs)
-        if flds != flds_ or tags != tags_:  # only update notes that have changed
-            csum = field_checksum(fs[0])
-            sfld = strip_html(fs[getSortFieldIndex(mid)])
-            ds.append(
-                (tags_, flds_, sfld, csum, now, mw.col.usn(), nid))
-
-    mw.progress.update(label='Updating anki database...')
-    mw.col.db.executemany(
-        'update notes set tags=?, flds=?, sfld=?, csum=?, mod=?, usn=? where id=?', ds)
+        # only update notes that have changed
+        if fs != split_fields(flds) or set(ts) != set(TAG.split(tags)):
+            note = mw.col.get_note(nid)
+            note.fields = fs
+            note.tags = ts
+            changed_notes.append(note)
 
     # Now reorder new cards based on MMI
-    mw.progress.update(label='Updating new card ordering...')
-    ds = []
+    progress(label='Updating new card ordering...')
+    changed_cards = []
 
     # "type = 0": new cards
     # "type = 1": learning cards [is supposed to be learning: in my case no learning card had this type]
@@ -539,13 +524,18 @@ def updateNotes(allDb):
         if nid in nid2mmi:  # owise it was disabled
             due_ = nid2mmi[nid]
             if due != due_:  # only update cards that have changed
-                ds.append((due_, now,
-                           mw.col.usn(), cid))
+                card = mw.col.get_card(cid)
+                card.due = due_
+                changed_cards.append(card)
 
-    mw.col.db.executemany(
-        'update cards set due=?, mod=?, usn=? where id=?', ds)
-
-    mw.reset()
+    changes = OpChanges()
+    if changed_notes or changed_cards:
+        progress(label='Updating anki database...')
+        # write through Anki and group everything into a single undo step
+        undo_entry = mw.col.add_custom_undo_entry('MorphMan Recalc')
+        mw.col.update_notes(changed_notes)
+        mw.col.update_cards(changed_cards)
+        changes = mw.col.merge_undo_entries(undo_entry)
 
     allDb.meta['last_preferences'] = get_preferences()
     allDb.meta['last_maturities'] = new_maturities
@@ -554,49 +544,41 @@ def updateNotes(allDb):
     printf('Updated %d notes in %f sec' % (N_notes, time.time() - t_0))
 
     if cfg('saveDbs'):
-        mw.progress.update(label='Saving all/seen/known/mature dbs')
+        progress(label='Saving all/seen/known/mature dbs')
         allDb.save(cfg('path_all'))
         seenDb.save(cfg('path_seen'))
         knownDb.save(cfg('path_known'))
         matureDb.save(cfg('path_mature'))
         printf('Updated %d notes + saved dbs in %f sec' % (N_notes, time.time() - t_0))
 
-    mw.progress.finish()
-    return knownDb
+    return knownDb, changes
 
 
-def main():
-    # begin-------------------
+def recalc():
+    """The whole Recalc. Runs in a background thread and must not touch the user interface."""
     if doProfile:
         pr = cProfile.Profile()
         pr.enable()
 
     # load existing all.db
-    mw.progress.start(label='Loading existing all.db', immediate=True)
+    progress(label='Loading existing all.db')
     t_0 = time.time()
     cur = util.allDb() if cfg('loadAllDb') else None
     printf('Loaded all.db in %f sec' % (time.time() - t_0))
-    mw.progress.finish()
 
     # update all.db
     allDb = mkAllDb(cur)
-    # there was an (non-critical-/non-"exception"-)error but error message was already displayed
-    if not allDb:
-        mw.progress.finish()
-        return
 
     # merge in external.db
-    mw.progress.start(label='Merging ext.db', immediate=True)
+    progress(label='Merging ext.db')
     ext = MorphDb(cfg('path_ext'), ignoreErrors=True)
     allDb.merge(ext)
-    mw.progress.finish()
 
     # update notes
-    knownDb = updateNotes(allDb)
+    knownDb, changes = updateNotes(allDb)
 
-    # update stats and refresh display
-    stats.updateStats(knownDb)
-    mw.toolbar.draw()
+    # update stats
+    stats.updateStats(knownDb, show_progress=False)
 
     # set global allDb
     util._allDb = allDb
@@ -609,3 +591,26 @@ def main():
         ps = pstats.Stats(pr, stream=s).sort_stats(sortby)
         ps.print_stats()
         print(s.getvalue())
+
+    return changes
+
+
+def main(on_done=lambda: None):
+    """Start a Recalc in the background. on_done is called when it has ended, successfully or not."""
+    from . import config
+    importlib.reload(config)
+
+    def success(_changes):
+        on_done()
+        mw.toolbar.draw()
+
+    def failure(error):
+        on_done()
+        if isinstance(error, RecalcError):
+            errorMsg(str(error))
+        else:
+            if isinstance(error, ModuleNotFoundError):
+                infoMsg(MORPHDB_MIGRATION_MESSAGE)
+            show_exception(parent=mw, exception=error)
+
+    CollectionOp(parent=mw, op=lambda _col: recalc()).success(success).failure(failure).run_in_background()

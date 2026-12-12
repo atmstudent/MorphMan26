@@ -322,6 +322,9 @@ class SettingsDialog(QDialog):
         self.mw = parent
         self.ui = readability_settings_ui.Ui_ReadabilitySettingsDialog()
         self.ui.setupUi(self)
+        for label in self.findChildren(QLabel):
+            if label.objectName().endswith('Description'):
+                label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
 
         # Study Plan Settings
         self.ui.alwaysAddMinimumFreqCheckBox.setChecked(cfg('Option_AlwaysAddMinFreqMorphs'))

@@ -36,8 +36,7 @@ def post(st):
 def runBatchPlay():
     label = 'MorphMan: Batch Play'
     tooltipMsg = 'Play all the videos for the selected cards'
-    shortcut = cfg('set batch play key')
-    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut=(shortcut,))
+    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut_key='set batch play key')
 
 
 addHook('profileLoaded', runBatchPlay)

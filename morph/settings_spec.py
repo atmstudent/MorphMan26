@@ -1,0 +1,144 @@
+# -*- coding: utf-8 -*-
+"""Every option shown in the Preferences window (except the note filter table).
+
+The dialog builds, loads, saves and restores its widgets from this table. Defaults live in config.py, or in
+preferences.jcfg_default() for the older options."""
+from collections import namedtuple
+
+# kind: 'bool', 'text', 'list' (comma separated), 'int', 'float', 'duration' (stored in days), 'key' (shortcut)
+Setting = namedtuple('Setting', ['key', 'tab', 'group', 'label', 'kind', 'description'])
+
+FIELDS = 'Extra Fields'
+TAGS = 'Tags'
+REVIEWING = 'Reviewing'
+PARSING = 'Parsing'
+ORDER = 'Card Order'
+SHORTCUTS = 'Shortcuts'
+TABS = [FIELDS, TAGS, REVIEWING, PARSING, ORDER, SHORTCUTS]
+
+TAB_INTROS = {
+    FIELDS: 'On each Recalc, MorphMan writes into these fields of your notes. Enter the field names used by your note '
+            'types. The focus morph field is required in every note type; the others are optional and are skipped if a '
+            'note type does not have them.',
+    TAGS: 'MorphMan adds and removes these tags on your notes. Use names that you do not use for anything else.',
+    REVIEWING: 'What happens while you study. Skipped cards are buried until the next day, not deleted.',
+    PARSING: 'How text is read and which words count. Changes apply at the next Recalc.',
+    ORDER: 'MorphMan gives every note an index from its unknown words, sentence length and word usefulness, and '
+           'studies new cards from the lowest index up. Changes apply at the next Recalc.',
+    SHORTCUTS: 'Click a box and press the new key combination. Clear a box to remove the shortcut.',
+}
+
+
+def _s(tab, group, key, label, kind, description):
+    return Setting(key, tab, group, label, kind, description)
+
+
+SETTINGS = [
+    _s(FIELDS, 'Fields', 'Field_FocusMorph', 'Focus morph (required)', 'text',
+       'The unknown word of a new card with exactly one (several are listed if there are more).'),
+    _s(FIELDS, 'Fields', 'Field_FocusMorphPos', 'Focus morph part of speech', 'text',
+       'Part of speech of the focus morph, for example noun or verb.'),
+    _s(FIELDS, 'Fields', 'Field_MorphManIndex', 'MorphMan index', 'text',
+       'How hard the card is; lower comes first. Also used as the due position of new cards.'),
+    _s(FIELDS, 'Fields', 'Field_Unknowns', 'Unknown words', 'text', 'List of the words you do not know yet.'),
+    _s(FIELDS, 'Fields', 'Field_UnknownMorphCount', 'Unknown count', 'text', 'Number of unknown words on the note.'),
+    _s(FIELDS, 'Fields', 'Field_Unmatures', 'Unmature words', 'text', 'List of the words that are not mature yet.'),
+    _s(FIELDS, 'Fields', 'Field_UnmatureMorphCount', 'Unmature count', 'text', 'Number of unmature words on the note.'),
+    _s(FIELDS, 'Fields', 'Field_UnknownFreq', 'Unknown frequency', 'text',
+       'How often, on average, the unknown words appear in your collection.'),
+
+    _s(TAGS, 'Card type', 'Tag_Vocab', 'Vocabulary card', 'text', 'Exactly one unknown word: the best kind to learn next.'),
+    _s(TAGS, 'Card type', 'Tag_Comprehension', 'Comprehension card', 'text', 'Only mature words: good for sentence practice.'),
+    _s(TAGS, 'Card type', 'Tag_Fresh', 'Fresh vocabulary card', 'text',
+       'No unknown words, but at least one that is not mature yet.'),
+    _s(TAGS, 'Card type', 'Tag_NotReady', 'Not ready', 'text', 'Two or more unknown words.'),
+    _s(TAGS, 'Extra information', 'Tag_AlreadyKnown', 'Already known', 'text',
+       'Add this tag (or press the "set known and skip" key) to treat all words on the note as mature at the next Recalc.'),
+    _s(TAGS, 'Extra information', 'Tag_Priority', 'Priority', 'text', 'An unknown word is in priority.db.'),
+    _s(TAGS, 'Extra information', 'Tag_Frequency', 'Frequency', 'text', 'An unknown word is in frequency.txt.'),
+    _s(TAGS, 'Extra information', 'Tag_TooShort', 'Too short', 'text', 'Fewer words than the minimum good sentence length.'),
+    _s(TAGS, 'Extra information', 'Tag_TooLong', 'Too long', 'text', 'More words than the maximum good sentence length.'),
+    _s(TAGS, 'Extra information', 'Option_SetNotRequiredTags', 'Add the informational tags', 'bool',
+       'Turn off to leave out the Priority, Too short and Too long tags.'),
+
+    _s(REVIEWING, 'Skipping new cards', 'next new card feature', 'Skip new cards you do not need', 'bool',
+       'Master switch. When off, new cards are never skipped, whatever is chosen below.'),
+    _s(REVIEWING, 'Skipping new cards', 'Option_SkipComprehensionCards', 'Skip comprehension cards', 'bool',
+       'Skip cards whose words are all mature. They practise reading but teach no new word.'),
+    _s(REVIEWING, 'Skipping new cards', 'Option_SkipFreshVocabCards', 'Skip cards with only fresh vocabulary', 'bool',
+       'Skip cards with no unknown word, so you get on to the next card with a new word.'),
+    _s(REVIEWING, 'Skipping new cards', 'Option_SkipFocusMorphSeenToday', 'Skip focus morphs already seen', 'bool',
+       'Skip a new card if you already studied its focus morph since Anki was started.'),
+    _s(REVIEWING, 'Skipping new cards', 'auto skip alternatives', 'Remember focus morphs you answer', 'bool',
+       'After you answer a card, count its focus morph as seen. Needed for the option above to apply to answered cards.'),
+    _s(REVIEWING, 'Notices', 'print number of alternatives skipped', 'Say how many alternatives will be skipped', 'bool',
+       'Show a short notice when other cards share the focus morph you just learned.'),
+    _s(REVIEWING, 'Notices', 'print number of skipped cards', 'Say how many cards were skipped', 'bool',
+       'Show a short notice when MorphMan buries new cards to get to the next one.'),
+    _s(REVIEWING, 'Browser "Batch Play"', 'batch media fields', 'Media fields', 'list',
+       'Field names to look in for audio or video, separated by commas. The first one found on a note is played.'),
+
+    _s(PARSING, 'Words', 'Option_ProperNounsAlreadyKnown', 'Treat proper nouns as known', 'bool',
+       'Names of people and places do not count as unknown words. Currently works for Japanese only.'),
+    _s(PARSING, 'Words', 'Option_IgnoreGrammarPosition', 'Ignore part of speech', 'bool',
+       'Treat a word as the same word whether it is used as a noun, verb, helper and so on.'),
+    _s(PARSING, 'Words', 'Option_IgnoreSuspendedLeeches', 'Ignore suspended leeches', 'bool',
+       'Cards that are suspended and tagged "leech" do not make their words known.'),
+    _s(PARSING, 'Text in brackets', 'Option_IgnoreBracketContents', 'Ignore text in [ ]', 'bool',
+       'For example furigana readings and pitch accent.'),
+    _s(PARSING, 'Text in brackets', 'Option_IgnoreSlimRoundBracketContents', 'Ignore text in ( )', 'bool',
+       'For example character names or readings in scripts.'),
+    _s(PARSING, 'Text in brackets', 'Option_IgnoreRoundBracketContents', 'Ignore text in Japanese wide （ ）', 'bool',
+       'The same, for the wide brackets used in Japanese text.'),
+    _s(PARSING, 'Importing text files', 'text file import maturity', 'Maturity of imported words (days)', 'int',
+       'Words extracted from a file in the Database Manager count as if reviewed with this interval.'),
+
+    _s(ORDER, 'When is a word known?', 'threshold_known', 'Known after an interval of', 'duration',
+       'A word is known once a card containing it has a longer interval than this. Keep it at a few seconds to count '
+       'cards still in learning.'),
+    _s(ORDER, 'When is a word known?', 'threshold_mature', 'Mature after an interval of', 'duration',
+       'Longer than this and the word is mature. Anki itself uses 21 days.'),
+    _s(ORDER, 'When is a word known?', 'threshold_seen', 'Seen after an interval of', 'duration',
+       'Only used for seen.db and for highlighting words on cards.'),
+    _s(ORDER, 'When is a word known?', 'ignore maturity', 'Ignore card intervals', 'bool',
+       'Treat your cards as never reviewed, so only the "already known" tag and external.db make words known.'),
+    _s(ORDER, 'New card order', 'set due based on mmi', 'Reorder new cards', 'bool',
+       'Set the due position of new cards to the MorphMan index. Turn off to keep your own order.'),
+    _s(ORDER, 'New card order', 'Option_AlwaysPrioritizeFrequencyMorphs', 'Always put listed words first', 'bool',
+       'Show cards with words from frequency.txt or priority.db first, even if they have more than one unknown word.'),
+    _s(ORDER, 'New card order', 'only update k+2 and below', 'Leave hard notes untouched', 'bool',
+       'Do not update notes with three or more unknown words. Fewer notes change, so syncing is lighter.'),
+    _s(ORDER, 'Sentence length', 'min good sentence length', 'Minimum good length (words)', 'int',
+       'Shorter sentences are ranked later.'),
+    _s(ORDER, 'Sentence length', 'max good sentence length', 'Maximum good length (words)', 'int',
+       'Longer sentences are ranked later (1000 index points per extra word, up to 9000).'),
+    _s(ORDER, 'Bonuses (higher means studied sooner)', 'frequency.txt bonus', 'Frequency list bonus', 'int',
+       'Given in full for the first word in frequency.txt, shrinking to almost nothing for the last.'),
+    _s(ORDER, 'Bonuses (higher means studied sooner)', 'priority.db weight', 'Priority word bonus', 'int',
+       'Added for each unknown word found in priority.db.'),
+    _s(ORDER, 'Bonuses (higher means studied sooner)', 'reinforce new vocab weight', 'Reinforcement bonus', 'float',
+       'Added for each word on the card that you know but that is not mature yet.'),
+    _s(ORDER, 'Bonuses (higher means studied sooner)', 'verb bonus', 'Verb bonus', 'int',
+       'Added if an unknown word is a verb. Japanese only.'),
+    _s(ORDER, 'Bonuses (higher means studied sooner)', 'no priority penalty', 'Unlisted word penalty', 'int',
+       'Pushes back cards with no unknown word in either list. Only applies with "Always put listed words first".'),
+
+    _s(SHORTCUTS, 'While reviewing and in the browser', 'browse same focus key', 'Browse same focus morph', 'key',
+       'Open the browser with all notes that share the focus morph.'),
+    _s(SHORTCUTS, 'While reviewing and in the browser', 'set known and skip key', 'Set known and skip', 'key',
+       'Tag the note as already known and move on.'),
+    _s(SHORTCUTS, 'In the browser', 'set view morphemes key', 'View morphemes', 'key', 'List the words of the selected notes.'),
+    _s(SHORTCUTS, 'In the browser', 'set extract morphemes key', 'Extract morphemes', 'key',
+       'Save the words of the selected notes to a .db file.'),
+    _s(SHORTCUTS, 'In the browser', 'set learn now key', 'Learn now', 'key',
+       'Move the selected new cards to the front of the new queue.'),
+    _s(SHORTCUTS, 'In the browser', 'set mass tagger key', 'Mass tagger', 'key',
+       'Tag selected notes that contain words from a .db file.'),
+    _s(SHORTCUTS, 'In the browser', 'set bold unknowns key', 'Bold unknown words', 'key',
+       'Make the unknown words on the selected notes bold.'),
+    _s(SHORTCUTS, 'In the browser', 'set batch play key', 'Batch play', 'key', 'Play the media of the selected notes.'),
+    _s(SHORTCUTS, 'MorphMan menu', 'set recalc key', 'Recalc', 'key', 'Recalculate databases, fields and card order.'),
+    _s(SHORTCUTS, 'MorphMan menu', 'set preferences key', 'Preferences', 'key', 'Open this window.'),
+    _s(SHORTCUTS, 'MorphMan menu', 'set database manager key', 'Database Manager', 'key', 'Compare and build .db files.'),
+    _s(SHORTCUTS, 'MorphMan menu', 'set readability key', 'Readability Analyzer', 'key', 'Analyse texts and subtitles.'),
+]

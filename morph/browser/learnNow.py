@@ -4,7 +4,6 @@ from anki.hooks import addHook
 from aqt.utils import tooltip
 
 from ..util import addBrowserCardSelectionCmd, mw, runOnce
-from ..preferences import get_preference as cfg
 
 
 def pre(b): return {'cards': [], 'browser': b}
@@ -32,8 +31,7 @@ def post(st):
 def runLearnNow():
     label = 'MorphMan: Learn Now'
     tooltip_msg = 'Move the selected new cards to the front of the new queue'
-    shortcut = cfg('set learn now key')
-    addBrowserCardSelectionCmd(label, pre, per, post, tooltip=tooltip_msg, shortcut=(shortcut,))
+    addBrowserCardSelectionCmd(label, pre, per, post, tooltip=tooltip_msg, shortcut_key='set learn now key')
 
 
 addHook('profileLoaded', runLearnNow)

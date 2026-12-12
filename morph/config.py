@@ -2,6 +2,9 @@
 import os
 from aqt import mw  # this script isn't imported until profile is loaded
 
+# Most of these can also be changed in MorphMan > Preferences. What you save there takes priority over 'default';
+# the override dictionaries below take priority over both.
+#
 # 4th (lowest) priority
 default = {
     'path_dbs': os.path.join(mw.pm.profileFolder(), 'dbs'),
@@ -43,9 +46,15 @@ default = {
     'set mass tagger key': 'Ctrl+Alt+T',
     'set view morphemes key': 'Ctrl+Alt+V',
     'set bold unknowns key': 'Ctrl+Alt+B',
+    # MorphMan menu
+    'set recalc key': 'Ctrl+M',
+    'set preferences key': 'Ctrl+O',
+    'set database manager key': 'Ctrl+D',
+    'set readability key': 'Ctrl+A',
     'auto skip alternatives': True,
     # after answering or skipping a card in reviewer
     'print number of alternatives skipped': True,
+    'print number of skipped cards': True,
 
     # database saving/loading. you can disable these for performance reasons but their semantics are unintuitive
     # for example: features like morphHighlight always try to load all.db and expect it to be up to date
@@ -91,35 +100,20 @@ default = {
     # this reduces how many notes are changed and thus sync burden by not updating notes that aren't as important
     'only update k+2 and below': False,
 
-    # only these can have deck overrides
+    # only this one can have deck overrides
     # skip cards with focusMorph that was already seen or aren't k+1
     'next new card feature': True,
-    
-    # fill new card queue with cards from all child decks instead of sequentially. also enforce a minimum due value
-    'new card merged fill': False,
-    # k+1 by default. this mostly is to boost performance of 'next new card feature'
-    'new card merged fill min due': 100000,
 }
 # Can override anything. 3rd priority
 profile_overrides = {
 }
 
 # Model overrides can only override the entries marked above. 2nd priority
+# For example: model_overrides = {'My note type': {'set due based on mmi': False}}
 model_overrides = {
-    'JtMW':             {'set due based on mmi': False, 'ignore maturity':  True},
-    'JSPfEC':           {'set due based on mmi': False},
-    'Tae Kim Cloze':    {'set due based on mmi': False},
-    'Yotsubato':        {'set due based on mmi': True},
-    'Rikaisama':        {'set due based on mmi': False},
-    'Kore':             {'set due based on mmi': False},
 }
 
-# Deck overrides can only override 'new card merged fill' options. 1st priority
+# Deck overrides can only override 'next new card feature'. 1st priority
+# For example: deck_overrides = {'My deck': {'next new card feature': False}}
 deck_overrides = {
-    'Sentences':                {'new card merged fill': True},
-    'Sentences::subs2srs':      {'new card merged fill': True},
-    'Sentences::vn2srs':        {'new card merged fill': True},
-    'ExtraVocab':               {'new card merged fill': True},
-    'ExtraVocab::_Yotsubato':   {'new card merged fill': True},
-    'ExtraVocab::_Kore':        {'new card merged fill': True},
 }

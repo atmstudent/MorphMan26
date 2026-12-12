@@ -11,16 +11,6 @@ from aqt.qt import *
 from aqt.utils import showCritical, showInfo
 from .preferences import get_preference, init_preferences
 
-# hack: typing is compile time anyway, so, nothing bad happens if it fails, the try is to support anki < 2.1.16
-try:
-    from aqt.pinnedmodules import typing  # pylint: disable=W0611 # See above hack comment
-    from typing import Any, Dict, List, Optional, Callable, TypeVar
-
-    T = TypeVar('T')
-
-except ImportError:
-    pass
-
 ###############################################################################
 # Global data
 ###############################################################################
@@ -131,32 +121,42 @@ def doOnCardSelection(b, preF, perF, postF):
         mw.reset()
 
 
-def addBrowserItem(menuLabel, func_triggered, tooltip=None, shortcut=None):
+# MorphMan menu actions, by the preference which holds their shortcut
+menuActions = {}
+
+
+def applyMenuShortcuts():
+    for key, action in menuActions.items():
+        action.setShortcut(QKeySequence(get_preference(key) or ''))
+
+
+def addBrowserItem(menuLabel, func_triggered, tooltip=None, shortcut_key=None):
     def setupMenu(b):
         a = QAction(menuLabel, b)
         if tooltip:
             a.setStatusTip(tooltip)
-        if shortcut:
-            a.setShortcut(QKeySequence(*shortcut))
+        # read when the browser opens, so that changes in Preferences apply without a restart
+        if shortcut_key and get_preference(shortcut_key):
+            a.setShortcut(QKeySequence(get_preference(shortcut_key)))
         a.triggered.connect(lambda l: func_triggered(b))
         b.form.menuEdit.addAction(a)
 
     gui_hooks.browser_menus_did_init.append(setupMenu)
 
 
-def addBrowserNoteSelectionCmd(menuLabel, preF, perF, postF, tooltip=None, shortcut=None, progLabel='Working...'):
+def addBrowserNoteSelectionCmd(menuLabel, preF, perF, postF, tooltip=None, shortcut_key=None, progLabel='Working...'):
     # type: (str, Callable[[Browser], T], Callable[[T, Note], T], Callable[[T], T], Optional[str], Optional[Any], str) -> None
     """ This function sets up a menu item in the Anki browser. On being clicked, it will call one time `preF`, for
     every selected note `perF` and after everything `postF`. """
     addBrowserItem(menuLabel, lambda b: doOnNoteSelection(
-        b, preF, perF, postF, progLabel), tooltip, shortcut)
+        b, preF, perF, postF, progLabel), tooltip, shortcut_key)
 
 
-def addBrowserCardSelectionCmd(menuLabel, preF, perF, postF, tooltip=None, shortcut=None):
+def addBrowserCardSelectionCmd(menuLabel, preF, perF, postF, tooltip=None, shortcut_key=None):
     """ This function sets up a menu item in the Anki browser. On being clicked, it will call one time `preF`, for
     every selected card `perF` and after everything `postF`. """
     addBrowserItem(menuLabel, lambda b: doOnCardSelection(
-        b, preF, perF, postF), tooltip, shortcut)
+        b, preF, perF, postF), tooltip, shortcut_key)
 
 
 ###############################################################################

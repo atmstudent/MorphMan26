@@ -4,7 +4,6 @@ from anki.utils import strip_html
 from ..morphemes import getMorphemes, ms2str
 from ..morphemizer import getMorphemizerByName
 from ..util import addBrowserNoteSelectionCmd, getFilter, infoMsg, runOnce
-from ..preferences import get_preference as cfg
 
 
 def pre(b): return {'morphemes': []}
@@ -34,8 +33,7 @@ def post(st):
 def runViewMorphemes():
     label = 'MorphMan: View Morphemes'
     tooltipMsg = 'View Morphemes for selected note'
-    shortcut = cfg('set view morphemes key')
-    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut=(shortcut,))
+    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut_key='set view morphemes key')
 
 
 addHook('profileLoaded', runViewMorphemes)

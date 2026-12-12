@@ -1,14 +1,31 @@
 from .morph.util import *
 import anki.stats
-from anki.hooks import wrap
+from anki.hooks import addHook, wrap
 
 import importlib
 
 
+_recalcRunning = False
+
+
+def recalcRunning():
+    return _recalcRunning
+
+
+def _onRecalcDone():
+    global _recalcRunning
+    _recalcRunning = False
+
+
 def onMorphManRecalc():
+    global _recalcRunning
+    if _recalcRunning:  # reloading the module now would disturb the running Recalc
+        return
+
     from .morph import main
     importlib.reload(main)
-    main.main()
+    _recalcRunning = True
+    main.main(on_done=_onRecalcDone)
 
 
 def onMorphManManager():
@@ -44,14 +61,14 @@ def main():
     # Add recalculate menu button
     a = QAction('&Recalc', mw)
     a.setStatusTip("Recalculate all.db, note fields, and new card ordering")
-    a.setShortcut("Ctrl+M")
+    menuActions['set recalc key'] = a
     a.triggered.connect(onMorphManRecalc)
     morphmanSubMenu.addAction(a)
 
     # Add gui preferences menu button
     a = QAction('&Preferences', mw)
     a.setStatusTip("Change inspected cards, fields and tags")
-    a.setShortcut("Ctrl+O")
+    menuActions['set preferences key'] = a
     a.triggered.connect(onMorphManPreferences)
     morphmanSubMenu.addAction(a)
 
@@ -59,14 +76,14 @@ def main():
     a = QAction('&Database Manager', mw)
     a.setStatusTip(
         "Open gui manager to inspect, compare, and analyze MorphMan DBs")
-    a.setShortcut("Ctrl+D")
+    menuActions['set database manager key'] = a
     a.triggered.connect(onMorphManManager)
     morphmanSubMenu.addAction(a)
 
     # Add readability tool menu button
     a = QAction('Readability &Analyzer', mw)
     a.setStatusTip("Check readability and build frequency lists")
-    a.setShortcut("Ctrl+A")
+    menuActions['set readability key'] = a
     a.triggered.connect(onMorphManReadability)
     morphmanSubMenu.addAction(a)
 
@@ -84,6 +101,9 @@ def main():
     from .morph.browser import alreadyKnownTagger
     from .morph import newMorphHelper
     from .morph import stats
+
+    # the shortcuts are preferences, which are only available once a profile is loaded
+    addHook('profileLoaded', applyMenuShortcuts)
 
 
     anki.stats.CollectionStats.easeGraph = \

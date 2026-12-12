@@ -4,7 +4,6 @@ from aqt.utils import tooltip
 
 from ..newMorphHelper import focus, focusName, focusQuery
 from ..util import addBrowserNoteSelectionCmd, runOnce
-from ..preferences import get_preference as cfg
 
 
 def pre(b): return {'focusMorphs': set(), 'b': b}
@@ -35,8 +34,7 @@ def post(st):
 def runBrowseMorph():
     label = 'MorphMan: Browse Morphs'
     tooltipMsg = 'Browse all notes containing the morphs from selected notes'
-    shortcut = cfg('browse same focus key')
-    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut=(shortcut,))
+    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut_key='browse same focus key')
 
 
 addHook('profileLoaded', runBrowseMorph)

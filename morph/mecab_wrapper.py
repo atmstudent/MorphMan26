@@ -4,6 +4,7 @@ import importlib.util
 import re
 import subprocess
 import sys
+import threading
 
 from .morphemes import Morpheme
 from .util_external import memoize
@@ -40,6 +41,9 @@ kanji = r'[㐀-䶵一-鿋豈-頻]'
 wide_alpha_num_rx = re.compile(r'[０-９Ａ-Ｚａ-ｚ]')
 
 mecab_source = ""
+
+# Recalc runs in the background while cards can be highlighted: only one thread may talk to mecab at a time
+mecab_lock = threading.Lock()
 
 def extract_unicode_block(unicode_block, string):
     """ extracts and returns all texts from a unicode block from string argument.
@@ -216,12 +220,12 @@ def mecab():  # IO MecabProc
             pass
 
     # 5th priority - From Morphman
-    if (not reading) and importlib.util.find_spec('morph') and importlib.util.find_spec('morph.deps.mecab.reading'):
+    if not reading:
         try:
-            reading = importlib.import_module('morph.deps.mecab.reading')
-            mecab_source = 'MorphMan'
-        except ModuleNotFoundError:
-            pass
+            from .deps.mecab import reading as bundled
+            return startMecab(bundled, si, 'MorphMan')
+        except Exception as e:  # the bundled binaries do not run on every platform
+            print('MorphMan: the bundled mecab could not be started: %s' % e)
 
     # 6th priority - system mecab
     if not reading:
@@ -235,23 +239,33 @@ def mecab():  # IO MecabProc
                  https://ankiweb.net/shared/info/13462835
                  https://ankiweb.net/shared/info/278530045''') from e
 
+    return startMecab(reading, si, mecab_source)
+
+
+def startMecab(reading, si, source):
+    """Start the mecab which belongs to the `reading` module of an add-on"""
+    global mecab_source
+
     m = reading.MecabController()
     m.setup()
     # m.mecabCmd[1:4] are assumed to be the format arguments.
-    print('Using morphman: [%s] with command line [%s]' % (mecab_source, m.mecabCmd))
+    print('Using morphman: [%s] with command line [%s]' % (source, m.mecabCmd))
 
-    return spawnMecab(m.mecabCmd[:1] + m.mecabCmd[4:], si), mecab_source
+    process = spawnMecab(m.mecabCmd[:1] + m.mecabCmd[4:], si)
+    mecab_source = source
+    return process, source
 
 
 def interact(expr):  # Str -> IO Str
     """ "interacts" with 'mecab' command: writes expression to stdin of 'mecab' process and gets all the morpheme
     info from its stdout. """
-    p, _ = mecab()
-    expr = expr.encode(MECAB_ENCODING, 'ignore')
-    p.stdin.write(expr + b'\n')
-    p.stdin.flush()
+    with mecab_lock:
+        p, _ = mecab()
+        expr = expr.encode(MECAB_ENCODING, 'ignore')
+        p.stdin.write(expr + b'\n')
+        p.stdin.flush()
 
-    return '\r'.join([str(p.stdout.readline().rstrip(b'\r\n'), MECAB_ENCODING) for l in expr.split(b'\n')])
+        return '\r'.join([str(p.stdout.readline().rstrip(b'\r\n'), MECAB_ENCODING) for l in expr.split(b'\n')])
 
 
 def fixReading(m):  # Morpheme -> IO Morpheme

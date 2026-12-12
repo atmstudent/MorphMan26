@@ -24,10 +24,26 @@ def init_preferences():
 
 
 def get_preference(key, model_id=None, deck_id=None):
-    try:
-        return _get_config_py_preference(key, model_id, deck_id)
-    except KeyError:
-        return _get_anki_json_config(key)
+    """Lookup order: per deck/note type/profile overrides in config.py, the value saved from the Preferences
+    window (in the collection), then the default in config.py"""
+    if config_py is None:
+        raise ProfileNotYetLoadedException("Tried to use cfgMods before profile loaded")
+
+    found, value = _get_config_py_override(key, model_id, deck_id)
+    if found:
+        return value
+
+    saved = _jsonConfig() if config_data is not None or mw.col else {}
+    if key in saved:
+        return saved[key]
+    return config_py.default.get(key)
+
+
+def get_default_preference(key):
+    """The value used when nothing has been saved from the Preferences window"""
+    if key in config_py.default:
+        return config_py.default[key]
+    return jcfg_default().get(key)
 
 
 def get_preferences():
@@ -42,17 +58,33 @@ def get_preferences():
 
 
 def update_preferences(jcfg):
-    curr_config = _jsonConfig()
-    old_config = curr_config.copy()
-
+    curr_config = dict(_jsonConfig())
     curr_config.update(jcfg)
-    
-    if not curr_config == old_config:
-        addons_config = mw.col.get_config('addons')
-        if addons_config is None:
-            addons_config = {}
-        addons_config['morphman'] = curr_config.copy()
-        mw.col.set_config('addons', addons_config)
+    _save_json_config(curr_config)
+
+
+def save_preferences(values):
+    """Save the values of the Preferences window. Options whose default is in config.py are only stored while they
+    differ from it, so that later edits of config.py still apply."""
+    curr_config = dict(_jsonConfig())
+    for key, value in values.items():
+        if key in config_py.default and value == config_py.default[key]:
+            curr_config.pop(key, None)
+        else:
+            curr_config[key] = value
+    _save_json_config(curr_config)
+
+
+def _save_json_config(new_config):
+    global config_data
+    if new_config == _jsonConfig():
+        return
+    addons_config = mw.col.get_config('addons')
+    if addons_config is None:
+        addons_config = {}
+    addons_config['morphman'] = new_config
+    mw.col.set_config('addons', addons_config)
+    config_data = new_config
 
 
 def _init_config_py():
@@ -65,20 +97,15 @@ def _init_config_py():
     mw.toolbar.draw()
 
 
-def _get_config_py_preference(key, modelId=None, deckId=None):
-    if config_py == None:
-        raise ProfileNotYetLoadedException("Tried to use cfgMods before profile loaded")
+def _get_config_py_override(key, modelId=None, deckId=None):
     profile = mw.pm.name
     model = mw.col.models.get(modelId)['name'] if modelId else None
     deck = mw.col.decks.get(deckId)['name'] if deckId else None
-    if key in config_py.deck_overrides.get(deck, []):
-        return config_py.deck_overrides[deck][key]
-    elif key in config_py.model_overrides.get(model, []):
-        return config_py.model_overrides[model][key]
-    elif key in config_py.profile_overrides.get(profile, []):
-        return config_py.profile_overrides[profile][key]
-    else:
-        return config_py.default[key]
+    for overrides, name in ((config_py.deck_overrides, deck), (config_py.model_overrides, model),
+                            (config_py.profile_overrides, profile)):
+        if key in overrides.get(name, []):
+            return True, overrides[name][key]
+    return False, None
 
 
 def _init_anki_json_config():
@@ -96,6 +123,7 @@ def jcfg_default():
         'Field_Unknowns': 'MorphMan_Unknowns',  # comma seperated list of morphemes that are unknown
         'Field_UnknownFreq': 'MorphMan_UnknownFreq',  # average of how many times the unknowns appear in your collection
         'Field_UnknownMorphCount': 'MorphMan_UnknownMorphCount',  # stores how many unknowns
+        'Field_FocusMorphPos': 'MorphMan_FocusMorphPos',  # part of speech of the focus morph
 
         # tag names for marking the state of notes
         # the following three are mutually exclusive and erase eachother upon promotion/demotion
@@ -151,6 +179,7 @@ def jcfg_default():
         'Option_SkipFocusMorphSeenToday': True,
         'Option_AlwaysPrioritizeFrequencyMorphs': False,
         # bury/skip all new cards that have a focus morph that was reviewed today/marked as `already known`
+        'Option_IgnoreGrammarPosition': False,
         'Option_IgnoreBracketContents': False,
         'Option_IgnoreRoundBracketContents': False,
         'Option_IgnoreSlimRoundBracketContents': False,
@@ -179,7 +208,6 @@ def jcfg_default():
         'Option_ResetLearnedAfterEachInput': False,
         'Option_SaveSeparateWordReports': False,
 
-        'Option_OutputReadabilityDb': False,
         'Option_EnableWebService': False,          # Experimental web service
     }
 
@@ -188,10 +216,6 @@ def _jsonConfig():
     if config_data is None:
         config_data = get_preferences()
     return config_data
-
-def _get_anki_json_config(key):
-    return _jsonConfig().get(key)
-
 
 def _add_missing_json_config():
     # this ensures forward compatibility, because it adds new options in configuration (introduced by update) without

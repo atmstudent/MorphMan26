@@ -3,7 +3,6 @@
 from anki.hooks import addHook
 from ..text_utils import bold_unknowns
 from ..util import addBrowserNoteSelectionCmd, mw, getFilterByMidAndTags, runOnce
-from ..preferences import get_preference as cfg
 
 def pre(b): return {'morphemes': []}
 
@@ -36,8 +35,7 @@ def post(st):
 def runBoldUnknowns():
     label = 'MorphMan: Bold Unnown Morphemes'
     tooltipMsg = 'Bold Unnown Morpheme on selected notes'
-    shortcut = cfg('set bold unknowns key')
-    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut=(shortcut,))
+    addBrowserNoteSelectionCmd(label, pre, per, post, tooltip=tooltipMsg, shortcut_key='set bold unknowns key')
 
 
 addHook('profileLoaded', runBoldUnknowns)

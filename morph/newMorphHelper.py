@@ -62,6 +62,10 @@ def isSeen(focusMorph):
     return False
 
 
+# notices about the card just handled, repeated with the "skipped" notice so that it does not hide them
+pendingNotices = []
+
+
 def markFocusSeen(self, card):
     """Mark a focusMorph as already seen so future new cards with the same focus
     will be skipped. Also prints number of cards to be skipped if enabled"""
@@ -78,7 +82,9 @@ def markFocusSeen(self, card):
     q = focusQuery(focusName(), focusMorphs)
     num_skipped = len(self.mw.col.find_notes(q)) - 1
     if num_skipped and cfg('print number of alternatives skipped'):
-        tooltip('%d alternatives will be skipped' % num_skipped)
+        notice = '%d alternatives will be skipped' % num_skipped
+        pendingNotices.append(notice)
+        tooltip(notice)
 
 
 def shouldSkip(card):
@@ -139,12 +145,19 @@ def buryWithoutUndoStep(card):
 
 def my_getNextCard(self, _old):
     """Keep fetching the next card, burying new cards which MorphMan wants skipped"""
+    skipped = 0
     while True:
         _old(self)
         if not self.card or not shouldSkip(self.card):
-            return
+            break
         buryWithoutUndoStep(self.card)
         self.card = None
+        skipped += 1
+
+    if skipped and cfg('print number of skipped cards'):
+        notice = 'Skipped %d new card%s' % (skipped, '' if skipped == 1 else 's')
+        tooltip('<br>'.join(pendingNotices + [notice]))
+    pendingNotices.clear()
 
 
 reviewer.Reviewer._get_next_v3_card = wrap(reviewer.Reviewer._get_next_v3_card, my_getNextCard, 'around')
@@ -199,10 +212,9 @@ def browseSameFocus(self):  # 3
 def my_reviewer_shortcutKeys(self):
     key_browse, key_skip = cfg('browse same focus key'), cfg('set known and skip key')
     keys = original_shortcutKeys(self)
-    keys.extend([
-        (key_browse, lambda: browseSameFocus(self)),
-        (key_skip, lambda: setKnownAndSkip(self))
-    ])
+    for key, action in ((key_browse, browseSameFocus), (key_skip, setKnownAndSkip)):
+        if key:  # an empty key means the shortcut was removed in the preferences
+            keys.append((key, lambda action=action: action(self)))
     return keys
 
 

@@ -6,283 +6,381 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>346</width>
-    <height>426</height>
+    <width>520</width>
+    <height>720</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Advanced Settings</string>
   </property>
   <property name="sizeGripEnabled">
-   <bool>false</bool>
+   <bool>true</bool>
   </property>
   <property name="modal">
    <bool>true</bool>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_3">
    <item>
-    <widget class="QGroupBox" name="studyPlanGroup">
-     <property name="title">
-      <string>Study Plan</string>
+    <widget class="QScrollArea" name="scrollArea">
+     <property name="frameShape">
+      <enum>QFrame::NoFrame</enum>
      </property>
-     <layout class="QVBoxLayout" name="verticalLayout">
-      <item>
-       <widget class="QCheckBox" name="alwaysAddMinimumFreqCheckBox">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="toolTip">
-         <string>Always add Minimum Frequency morphs to the study plan,
-even if it exceeds the readability 'Target %'.</string>
-        </property>
-        <property name="text">
-         <string>Always add Minimum Frequency morphs</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="alwaysMeetReadTargettCheckBox">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="toolTip">
-         <string>Always add enough morphs to the Study Plan to meet the readability 'Target %'
-even if morphemes are below the 'Minimum Frequency'.
-
-'Minimum Frequency' morphs still take priority.</string>
-        </property>
-        <property name="text">
-         <string>Always meet Target %</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="resetLearnedAfterEachInputCheckBox">
-        <property name="toolTip">
-         <string>Default study plans assume you learn the words in each input before moving on to the next.
-This option clears that learning.
-
-Using this option is useful for analysis rather than for use as an acutal study plan.</string>
-        </property>
-        <property name="text">
-         <string>Reset learned morphs after each input</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <layout class="QHBoxLayout" name="horizontalLayout">
-        <property name="sizeConstraint">
-         <enum>QLayout::SetDefaultConstraint</enum>
-        </property>
-        <item>
-         <widget class="QLabel" name="optimalMasterTargetLabel">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>0</height>
-           </size>
-          </property>
-          <property name="text">
-           <string>Generate optimal order to Master Readability:</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QDoubleSpinBox" name="optimalMasterTargetSpinBox">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>0</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>16777215</height>
-           </size>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-          </property>
-          <property name="prefix">
-           <string/>
-          </property>
-          <property name="suffix">
-           <string>%</string>
-          </property>
-          <property name="minimum">
-           <double>0.000000000000000</double>
-          </property>
-          <property name="maximum">
-           <double>100.000000000000000</double>
-          </property>
-          <property name="value">
-           <double>0.000000000000000</double>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <spacer name="horizontalSpacer">
-          <property name="orientation">
-           <enum>Qt::Horizontal</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>40</width>
-            <height>20</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-       </layout>
-      </item>
-     </layout>
+     <property name="widgetResizable">
+      <bool>true</bool>
+     </property>
+     <widget class="QWidget" name="scrollContents">
+      <layout class="QVBoxLayout" name="scrollLayout">
+       <item>
+        <widget class="QGroupBox" name="studyPlanGroup">
+         <property name="title">
+          <string>Study Plan</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout">
+          <item>
+           <widget class="QCheckBox" name="alwaysAddMinimumFreqCheckBox">
+            <property name="minimumSize">
+             <size>
+              <width>0</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="text">
+             <string>Always add Minimum Frequency morphs</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="alwaysAddMinimumFreqCheckBoxDescription">
+            <property name="text">
+             <string>Put every word with at least the Minimum Frequency into the study plan, even after the Target % is reached. Only applies when the Minimum Frequency is above 0.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="alwaysMeetReadTargettCheckBox">
+            <property name="minimumSize">
+             <size>
+              <width>0</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="text">
+             <string>Always meet Target %</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="alwaysMeetReadTargettCheckBoxDescription">
+            <property name="text">
+             <string>If the words above the Minimum Frequency are not enough to reach the Target %, add rarer words too. Only applies when the Minimum Frequency is above 0.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="resetLearnedAfterEachInputCheckBox">
+            <property name="text">
+             <string>Reset learned morphs after each input</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="resetLearnedAfterEachInputCheckBoxDescription">
+            <property name="text">
+             <string>Normally the plan assumes you learn each input's words before the next one. Turn on to judge every input on its own: useful for analysis, not as a study plan.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayout">
+            <property name="sizeConstraint">
+             <enum>QLayout::SetDefaultConstraint</enum>
+            </property>
+            <item>
+             <widget class="QLabel" name="optimalMasterTargetLabel">
+              <property name="minimumSize">
+               <size>
+                <width>0</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="text">
+               <string>Generate optimal order to Master Readability:</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QDoubleSpinBox" name="optimalMasterTargetSpinBox">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>0</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>16777215</width>
+                <height>16777215</height>
+               </size>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+              </property>
+              <property name="prefix">
+               <string />
+              </property>
+              <property name="suffix">
+               <string>%</string>
+              </property>
+              <property name="minimum">
+               <double>0.000000000000000</double>
+              </property>
+              <property name="maximum">
+               <double>100.000000000000000</double>
+              </property>
+              <property name="value">
+               <double>0.000000000000000</double>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="horizontalSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QLabel" name="optimalMasterTargetSpinBoxDescription">
+            <property name="text">
+             <string>Order the inputs so that readability of the Master Frequency List rises fastest, until it reaches this value. 0% keeps the normal order.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>0</number>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="frequencyListGroup">
+         <property name="title">
+          <string>Frequency Lists</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_2">
+          <item>
+           <widget class="QCheckBox" name="fillAllMorphsCheckBox">
+            <property name="minimumSize">
+             <size>
+              <width>0</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="statusTip">
+             <string />
+            </property>
+            <property name="text">
+             <string>Add all missing morphemes at the end of the Frequency List</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="fillAllMorphsCheckBoxDescription">
+            <property name="text">
+             <string>Meant to add the words outside the study plan to the end of frequency.txt. It currently has no effect.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="wordReportGroup">
+         <property name="title">
+          <string>Word Reports</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_5">
+          <item>
+           <widget class="QCheckBox" name="saveMissingWordsCheckBox">
+            <property name="text">
+             <string>Save Missing Words Report</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="saveMissingWordsCheckBoxDescription">
+            <property name="text">
+             <string>Writes missing_master_word_report.txt: words in the Master Frequency List that you do not know yet.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="saveSeparateWordReportsCheckBox">
+            <property name="text">
+             <string>Save a Word Report for each input</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="saveSeparateWordReportsCheckBoxDescription">
+            <property name="text">
+             <string>Writes a word report for every input into a 'word_reports' folder.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="saveReadabilityDBCheckBox">
+            <property name="text">
+             <string>Save Readability Corpus DB</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="saveReadabilityDBCheckBoxDescription">
+            <property name="text">
+             <string>Writes word_corpus.corpusdb, which can be analysed again later without the original files.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="extrasGroup">
+         <property name="title">
+          <string>Extras</string>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_4">
+          <item>
+           <widget class="QCheckBox" name="migakuDictionaryTagsCheckBox">
+            <property name="text">
+             <string>Migaku Dictionary Tags</string>
+            </property>
+            <property name="checked">
+             <bool>false</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="migakuDictionaryTagsCheckBoxDescription">
+            <property name="text">
+             <string>Add MorphMan frequency tags to Migaku Dictionary entries. Needs the Migaku Dictionary add-on.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="webServiceCheckBox">
+            <property name="minimumSize">
+             <size>
+              <width>0</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="statusTip">
+             <string />
+            </property>
+            <property name="text">
+             <string>Enable Web Service (beta)</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="webServiceCheckBoxDescription">
+            <property name="text">
+             <string>Lets other programs on this computer ask MorphMan about words. Reopen the Readability Analyzer for a change to apply.</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="indent">
+             <number>24</number>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <spacer name="verticalSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
     </widget>
-   </item>
-   <item>
-    <widget class="QGroupBox" name="frequencyListGroup">
-     <property name="title">
-      <string>Frequency Lists</string>
-     </property>
-     <layout class="QVBoxLayout" name="verticalLayout_2">
-      <item>
-       <widget class="QCheckBox" name="fillAllMorphsCheckBox">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="toolTip">
-         <string>When generating a study plan, by default only those morphemes that are in the plan are added to your 'frequency.txt'.
-This option includes all other morphemes at the your frequency list, enabling you to study ahead if desired.</string>
-        </property>
-        <property name="statusTip">
-         <string/>
-        </property>
-        <property name="text">
-         <string>Add all missing morphemes at the end of the Frequency List</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
-   <item>
-    <widget class="QGroupBox" name="wordReportGroup">
-     <property name="title">
-      <string>Word Reports</string>
-     </property>
-     <layout class="QVBoxLayout" name="verticalLayout_5">
-      <item>
-       <widget class="QCheckBox" name="saveMissingWordsCheckBox">
-        <property name="toolTip">
-         <string>Save a report including any unknown morphs in the Master Frequency List.
-
-Outputs:
- - missing_master_word_report.txt</string>
-        </property>
-        <property name="text">
-         <string>Save Missing Words Report</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="saveSeparateWordReportsCheckBox">
-        <property name="toolTip">
-         <string>Output a word report for each input.
-
-Outputs:
- - a 'word_reports' directory with a word report per input source.</string>
-        </property>
-        <property name="text">
-         <string>Save a Word Report for each input</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="saveReadabilityDBCheckBox">
-        <property name="toolTip">
-         <string>Generare a readability corpus database.
-
-Outputs:
- - word_corpus.corpusdb</string>
-        </property>
-        <property name="text">
-         <string>Save Readability Corpus DB</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
-   <item>
-    <widget class="QGroupBox" name="extrasGroup">
-     <property name="title">
-      <string>Extras</string>
-     </property>
-     <layout class="QVBoxLayout" name="verticalLayout_4">
-      <item>
-       <widget class="QCheckBox" name="migakuDictionaryTagsCheckBox">
-        <property name="toolTip">
-         <string>Add MorphMan frequency tags to Migaku Dictionary entries.
-Requires Migaku Dictionary to be installed.</string>
-        </property>
-        <property name="text">
-         <string>Migaku Dictionary Tags</string>
-        </property>
-        <property name="checked">
-         <bool>false</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="webServiceCheckBox">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="toolTip">
-         <string>Enables a WebSocket Service, allowing external apps to use MorphMan services.
-Requires re-opening the Readability Analyzer to take effect.</string>
-        </property>
-        <property name="statusTip">
-         <string/>
-        </property>
-        <property name="text">
-         <string>Enable Web Service (beta)</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
-   <item>
-    <spacer name="verticalSpacer">
-     <property name="orientation">
-      <enum>Qt::Vertical</enum>
-     </property>
-     <property name="sizeHint" stdset="0">
-      <size>
-       <width>20</width>
-       <height>40</height>
-      </size>
-     </property>
-    </spacer>
    </item>
    <item>
     <widget class="QDialogButtonBox" name="buttonBox">
@@ -296,7 +394,7 @@ Requires re-opening the Readability Analyzer to take effect.</string>
    </item>
   </layout>
  </widget>
- <resources/>
+ <resources />
  <connections>
   <connection>
    <sender>buttonBox</sender>

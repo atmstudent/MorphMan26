@@ -4,6 +4,7 @@ import gzip
 import os
 import pickle as pickle
 import sqlite3
+import threading
 
 from abc import ABC, abstractmethod
 
@@ -13,14 +14,6 @@ try:
     import aqt
 except:
     pass
-
-# hack: typing is compile time anyway, so, nothing bad happens if it fails, the try is to support anki < 2.1.16
-try:
-    from aqt.pinnedmodules import typing  # pylint: disable=W0611 # See above hack comment
-    from typing import Dict, Set
-except ImportError:
-    pass
-
 
 # need some fallbacks if not running from anki and thus morph.util isn't available
 try:
@@ -119,6 +112,13 @@ class Morpheme:
 
 def ms2str(ms):  # [(Morpheme, locs)] -> Str
     return '\n'.join(['%d\t%s' % (len(m[1]), m[0].show()) for m in ms])
+
+
+MORPHDB_MIGRATION_MESSAGE = (
+    "ModuleNotFoundError was thrown. That probably means that you're using database files generated in "
+    "the older versions of MorphMan. To fix this issue, please refer to the written guide on database "
+    "migration (copy-pasteable link will appear in the next window): "
+    "https://gist.github.com/InfiniteRain/1d7ca9ad307c4203397a635b514f00c2")
 
 
 class MorphDBUnpickler(pickle.Unpickler):
@@ -334,11 +334,8 @@ class MorphDb:
             for m, locs in db.items():
                 self.addMLs1(m, locs)
         except ModuleNotFoundError as e:
-            aqt.utils.showInfo(
-                "ModuleNotFoundError was thrown. That probably means that you're using database files generated in "
-                "the older versions of MorphMan. To fix this issue, please refer to the written guide on database "
-                "migration (copy-pasteable link will appear in the next window): "
-                "https://gist.github.com/InfiniteRain/1d7ca9ad307c4203397a635b514f00c2")
+            if threading.current_thread() is threading.main_thread():  # Recalc reports it itself
+                aqt.utils.showInfo(MORPHDB_MIGRATION_MESSAGE)
             raise e
         f.close()
 

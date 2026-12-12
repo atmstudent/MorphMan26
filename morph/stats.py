@@ -31,8 +31,10 @@ def saveStats(d):
     f.close()
 
 
-def updateStats(known_db=None):
-    mw.progress.start(label='Updating stats', immediate=True)
+def updateStats(known_db=None, show_progress=True):
+    # show_progress must be False when called from a background thread
+    if show_progress:
+        mw.progress.start(label='Updating stats', immediate=True)
 
     from .morphemes import MorphDb
 
@@ -43,7 +45,8 @@ def updateStats(known_db=None):
     d = {'totalVariations': len(known_db.db), 'totalKnown': len(known_db.groups)}
 
     saveStats(d)
-    mw.progress.finish()
+    if show_progress:
+        mw.progress.finish()
     return d
 
 
