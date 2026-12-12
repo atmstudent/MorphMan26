@@ -7,6 +7,10 @@ from aqt import mw  # this script isn't imported until profile is loaded
 #
 # 4th (lowest) priority
 default = {
+    # dictionaries whose entries are read as one word, managed in the Preferences window
+    'Option_Dictionaries': [],
+    # which entries are joined: 'words', 'grammar' or 'all'
+    'Option_DictionaryStrictness': 'grammar',
     'path_dbs': os.path.join(mw.pm.profileFolder(), 'dbs'),
     'path_priority': os.path.join(mw.pm.profileFolder(), 'dbs', 'priority.db'),
     'path_ext': os.path.join(mw.pm.profileFolder(), 'dbs', 'external.db'),

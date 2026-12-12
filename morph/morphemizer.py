@@ -6,6 +6,7 @@ from .morphemes import Morpheme
 from .deps.zhon.hanzi import characters
 from .mecab_wrapper import getMorphemesMecab, getMecabIdentity
 from .deps.jieba import posseg
+from .dictionaries import active_joiner
 
 ####################################################################################################
 # Base Class
@@ -76,6 +77,12 @@ class MecabMorphemizer(Morphemizer):
     Because in japanese there are no spaces to differentiate between morphemes,
     a extra tool called 'mecab' has to be used.
     """
+
+    def getMorphemesFromExpr(self, expression):
+        # the splitting is cached, the joining depends on the preferences
+        morphs = super().getMorphemesFromExpr(expression)
+        joiner = active_joiner()
+        return joiner.join(expression, morphs) if joiner else morphs
 
     def _getMorphemesFromExpr(self, expression):
         # Remove simple spaces that could be added by other add-ons and break the parsing.

@@ -31,6 +31,10 @@ some common ones (でも, だから, すみません) are missing; a list counte
 (count, word, rank, rank, %, total %, part of speech; tab separated) or one word per line, most common first.
 The last two are converted on every analysis; **Convert and load** saves the result next to the list as `..._morphman.txt`.
 
+For Japanese, you can import dictionaries under **Preferences > Parsing**: Yomitan `.zip` files (such as JMdict and
+JMnedict) or a text file with one word per line. Where the pieces MeCab splits a text into together are an entry, they
+count as one word. A setting chooses how strictly this is done. Run Recalc after changing either.
+
 MorphMan supports the following languages:
 
 - languages with spaces: **English**, **Russian**, **Spanish**, **Korean**, **Hindi**, **etc.**

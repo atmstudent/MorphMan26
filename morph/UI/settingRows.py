@@ -127,6 +127,8 @@ class SettingRow(QWidget):
             signals = [self.control.toggled]
         elif kind == 'key':
             signals = [self.control.keySequenceChanged]
+        elif kind == 'choice':
+            signals = [self.control.currentIndexChanged]
         elif kind in ('int', 'float'):
             signals = [self.control.valueChanged]
         elif kind == 'duration':
@@ -168,6 +170,10 @@ class SettingRow(QWidget):
             self.control = QKeySequenceEdit()
             self.control.setMaximumSequenceLength(1)
             self.control.setClearButtonEnabled(True)
+        elif kind == 'choice':
+            self.control = QComboBox()
+            for value, text in self.setting.choices:
+                self.control.addItem(text, value)
         else:
             self.control = QLineEdit()
 
@@ -188,6 +194,8 @@ class SettingRow(QWidget):
             return self.control.keySequence().toString()
         if kind in ('int', 'float'):
             return self.control.value()
+        if kind == 'choice':
+            return self.control.currentData()
         return self.control.text()
 
     def _show(self, value):
@@ -211,6 +219,8 @@ class SettingRow(QWidget):
             self.control.setKeySequence(QKeySequence(value or ''))
         elif kind == 'list':
             self.control.setText(', '.join(value or []))
+        elif kind == 'choice':
+            self.control.setCurrentIndex(max(0, self.control.findData(value)))
         else:
             self.control.setText(value or '')
 

@@ -8,6 +8,7 @@ from .preferences import get_preference, get_default_preference, save_preference
 from .morphemizer import getAllMorphemizers
 from .UI import MorphemizerComboBox
 from .UI.settingRows import SettingRow, description_label, intro_label, revert_button
+from .UI.dictionaryRow import DictionaryRow
 from . import settings_spec
 
 # only for jedi-auto-completion
@@ -111,7 +112,8 @@ class PreferencesDialog(QDialog):
                 group = QGroupBox(setting.group)
                 groups[setting.group] = QVBoxLayout(group)
                 vbox.addWidget(group)
-            row = SettingRow(setting, get_default_preference(setting.key))
+            row_class = DictionaryRow if setting.kind == 'dictionaries' else SettingRow
+            row = row_class(setting, get_default_preference(setting.key))
             row.load(get_preference(setting.key))
             groups[setting.group].addWidget(row)
             rows.append(row)
@@ -193,6 +195,9 @@ class PreferencesDialog(QDialog):
         self.vbox.addWidget(buttons)
 
     def done(self, result):
+        for row in self.settingRows.values():
+            if isinstance(row, DictionaryRow):
+                row.discardUnused(saved=result == QDialog.DialogCode.Accepted)
         saveGeom(self, 'morphmanPreferences')
         super().done(result)
 

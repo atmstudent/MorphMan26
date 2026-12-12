@@ -5,8 +5,11 @@ The dialog builds, loads, saves and restores its widgets from this table. Defaul
 preferences.jcfg_default() for the older options."""
 from collections import namedtuple
 
-# kind: 'bool', 'text', 'list' (comma separated), 'int', 'float', 'duration' (stored in days), 'key' (shortcut)
-Setting = namedtuple('Setting', ['key', 'tab', 'group', 'label', 'kind', 'description'])
+from .dictionaries import LEVELS
+
+# kind: 'bool', 'text', 'list' (comma separated), 'int', 'float', 'duration' (stored in days), 'key' (shortcut),
+# 'choice' (of the (value, text) pairs in choices), 'dictionaries' (the imported ones)
+Setting = namedtuple('Setting', ['key', 'tab', 'group', 'label', 'kind', 'description', 'choices'], defaults=[None])
 
 FIELDS = 'Extra Fields'
 TAGS = 'Tags'
@@ -41,8 +44,8 @@ DEPENDENTS = {
 }
 
 
-def _s(tab, group, key, label, kind, description):
-    return Setting(key, tab, group, label, kind, description)
+def _s(tab, group, key, label, kind, description, choices=None):
+    return Setting(key, tab, group, label, kind, description, choices)
 
 
 SETTINGS = [
@@ -104,6 +107,17 @@ SETTINGS = [
        'A leech is a card you keep forgetting, which Anki tags "leech" and can suspend. On: words on suspended '
        'leeches no longer count as learned, so other cards with those words are offered again. Off: they count '
        'according to their interval. Cards you suspended for other reasons count either way.'),
+    _s(PARSING, 'Dictionaries (Japanese)', 'Option_Dictionaries', 'Read dictionary entries as one word',
+       'dictionaries',
+       'MeCab splits many expressions and names into pieces, such as 手に入れる into three words. Where the pieces '
+       'together are an entry of one of these dictionaries, they count as one word, which is new until you learn it. '
+       'Add Yomitan .zip files (for example JMdict for expressions and JMnedict for names) or a text file with one '
+       'word per line, which is always joined.'),
+    _s(PARSING, 'Dictionaries (Japanese)', 'Option_DictionaryStrictness', 'Which entries to join', 'choice',
+       'From the strictest: the first leaves endings like される apart; the last also joins particles and verb '
+       'endings, which gives many more words to learn. Names are only joined where MeCab sees a name or a word it '
+       'does not know.', LEVELS),
+
     _s(PARSING, 'Text in brackets', 'Option_IgnoreBracketContents', 'Ignore text in [ ]', 'bool',
        'For example furigana readings and pitch accent.'),
     _s(PARSING, 'Text in brackets', 'Option_IgnoreSlimRoundBracketContents', 'Ignore text in ( )', 'bool',
