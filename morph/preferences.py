@@ -202,7 +202,7 @@ def jcfg_default():
         'Option_MigakuDictionaryFreq': False,
         'Option_GroupByDir': False,
         'Option_ProcessLines': False,
-        'Option_FillAllMorphsInStudyPlan': True,
+        'Option_FillAllMorphsInStudyPlan': False,
         'Option_AlwaysAddMinFreqMorphs': False,
         'Option_AlwaysMeetReadabilityTarget': False,
         'Option_ResetLearnedAfterEachInput': False,

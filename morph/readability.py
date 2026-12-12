@@ -335,7 +335,6 @@ class SettingsDialog(QDialog):
         # Study Plan Settings
         self.ui.alwaysAddMinimumFreqCheckBox.setChecked(cfg('Option_AlwaysAddMinFreqMorphs'))
         self.ui.alwaysMeetReadTargettCheckBox.setChecked(cfg('Option_AlwaysMeetReadabilityTarget'))
-        self.ui.resetLearnedAfterEachInputCheckBox.setChecked(cfg('Option_ResetLearnedAfterEachInput'))
         self.ui.optimalMasterTargetSpinBox.setProperty("value", cfg('Option_OptimalMasterTarget'))
 
         # Frequency List Settings
@@ -368,7 +367,6 @@ class SettingsDialog(QDialog):
         self.reverts = [Revert(control, default(key)) for control, key in (
             (self.ui.alwaysAddMinimumFreqCheckBox, 'Option_AlwaysAddMinFreqMorphs'),
             (self.ui.alwaysMeetReadTargettCheckBox, 'Option_AlwaysMeetReadabilityTarget'),
-            (self.ui.resetLearnedAfterEachInputCheckBox, 'Option_ResetLearnedAfterEachInput'),
             (self.ui.optimalMasterTargetSpinBox, 'Option_OptimalMasterTarget'),
             (self.ui.fillAllMorphsCheckBox, 'Option_FillAllMorphsInStudyPlan'),
             (self.ui.saveMissingWordsCheckBox, 'Option_SaveMissingWordReport'),
@@ -391,7 +389,6 @@ class SettingsDialog(QDialog):
         # Study Plan Settings
         pref['Option_AlwaysAddMinFreqMorphs'] = self.ui.alwaysAddMinimumFreqCheckBox.isChecked()
         pref['Option_AlwaysMeetReadabilityTarget'] = self.ui.alwaysMeetReadTargettCheckBox.isChecked()
-        pref['Option_ResetLearnedAfterEachInput'] = self.ui.resetLearnedAfterEachInputCheckBox.isChecked()
         pref['Option_OptimalMasterTarget'] = float(self.ui.optimalMasterTargetSpinBox.value())
 
         # Frequency List Settings
@@ -451,6 +448,10 @@ class AnalyzerDialog(QDialog):
         self.ui.wordReportCheckBox.setChecked(cfg('Option_SaveWordReport'))
         self.ui.groupByDirCheckBox.setChecked(cfg('Option_GroupByDir'))
         self.ui.processLinesCheckBox.setChecked(cfg('Option_ProcessLines'))
+        self.ui.resetLearnedAfterEachInputCheckBox.setChecked(cfg('Option_ResetLearnedAfterEachInput'))
+        # only affects the study plan
+        self.ui.studyPlanCheckBox.toggled.connect(self.ui.resetLearnedAfterEachInputCheckBox.setEnabled)
+        self.ui.resetLearnedAfterEachInputCheckBox.setEnabled(self.ui.studyPlanCheckBox.isChecked())
 
         # Connect buttons
         default = get_default_preference
@@ -463,6 +464,7 @@ class AnalyzerDialog(QDialog):
             (self.ui.minFrequencySpinBox, 'Option_DefaultMinimumMasterFrequency'),
             (self.ui.targetSpinBox, 'Option_DefaultStudyTarget'),
             (self.ui.studyPlanCheckBox, 'Option_SaveStudyPlan'),
+            (self.ui.resetLearnedAfterEachInputCheckBox, 'Option_ResetLearnedAfterEachInput'),
             (self.ui.frequencyListCheckBox, 'Option_SaveFrequencyList'),
             (self.ui.wordReportCheckBox, 'Option_SaveWordReport'),
             (self.ui.groupByDirCheckBox, 'Option_GroupByDir'),
@@ -769,6 +771,22 @@ class AnalyzerDialog(QDialog):
         return learned_this_source, SourceStudyResult(old_readability=old_readability, new_readability=readability, learned_m=learned_m, total_freq=total_freq, avg_freq=avg_freq, avg_rate=avg_rate)
 
 
+    def unplannedMorphs(self, sources, known_db, unknown_db):
+        """The unknown words of the inputs which are not in the study plan, the most useful ones first"""
+        found = {}
+        for source in sources:
+            for morph in source.morphs:
+                if morph in found or known_db.matches(morph) or (self.proper_nouns_known and morph.isProperNoun()):
+                    continue
+                master_count = self.master_db.getFuzzyCount(morph, self.orig_known_db)
+                if master_count < self.minimum_master_frequency:
+                    continue
+                count = unknown_db.getFuzzyCount(morph, None)
+                score = pow(count, self.source_score_power) * self.source_score_multiplier + master_count
+                found[morph] = SchedulingMorph(morph=morph, count=count, source_unknown_count=count,
+                                               unknown_count=count, master_count=master_count, score=score)
+        return sorted(found.values(), key=lambda x: x.score, reverse=True)
+
     def onAnalyze(self):
         self.clearOutput()
 
@@ -788,6 +806,7 @@ class AnalyzerDialog(QDialog):
         save_frequency_list = self.ui.frequencyListCheckBox.isChecked()
         group_by_dir = self.ui.groupByDirCheckBox.isChecked()
         process_lines = self.ui.processLinesCheckBox.isChecked()
+        reset_learned = self.ui.resetLearnedAfterEachInputCheckBox.isChecked()
         
         # Save updated preferences
         pref = {}
@@ -800,6 +819,7 @@ class AnalyzerDialog(QDialog):
         pref['Option_SaveFrequencyList'] = save_frequency_list
         pref['Option_GroupByDir'] = group_by_dir
         pref['Option_ProcessLines'] = process_lines
+        pref['Option_ResetLearnedAfterEachInput'] = reset_learned
         update_preferences(pref)
 
         self.source_score_power = cfg('Option_SourceScorePower')
@@ -994,9 +1014,12 @@ class AnalyzerDialog(QDialog):
             line_percent = 0.0 if line_count == 0 else 100.0 * known_line_count / line_count
             iplus1_percent = 0.0 if line_count == 0 else 100.0 * iplus1_line_count / line_count
 
-            log_text = '%s\t%d\t%d\t%0.2f\t%d\t%d\t%0.2f\t%0.2f\t%0.2f\t%0.2f\t%0.2f\t%0.2f\n' % (
+            log_text = '%s\t%d\t%d\t%0.2f\t%d\t%d\t%0.2f\t%0.2f\t%0.2f\t%0.2f' % (
                         full_name, len(seen_morphs), len(known_morphs), known_percent, i_count, known_count,
-                        learning_percent, mature_percent, readability, proper_noun_percent, line_percent, iplus1_percent)
+                        learning_percent, mature_percent, readability, proper_noun_percent)
+            if process_lines:
+                log_text += '\t%0.2f\t%0.2f' % (line_percent, iplus1_percent)
+            log_text += '\n'
             log_fp.write(log_text)
             self.writeOutput(log_text)
             row = self.ui.readabilityTable.rowCount()
@@ -1123,15 +1146,19 @@ class AnalyzerDialog(QDialog):
         self.ui.readabilityTable.setHorizontalHeaderLabels([
             "Input", "Total\nMorphs", "Known\nMorphs", "Known\nMorphs %", "Total\nInstances", "Known\nInstances",
             "Young\nInstances %", "Mature\nInstances %", "Known\nInstances %", "Proper\nNoun %", "Line\nReadability %", "i+1\nLines %"])
+        for column in (10, 11):
+            self.ui.readabilityTable.setColumnHidden(column, not process_lines)
 
         if len(list_of_files) > 0:
             if PROFILE_PARSING:
                 pr = cProfile.Profile()
                 pr.enable()
             
-            self.writeOutput('%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' % (
-                "Input", "Total Morphs", "Known Morphs", "% Known Morphs", "Total Instances", "Known Instances",
-                "% Young", "% Mature", "% Known", "% Proper Nouns", "% Known Lines", "% i+1 Lines"))
+            headers = ["Input", "Total Morphs", "Known Morphs", "% Known Morphs", "Total Instances",
+                       "Known Instances", "% Young", "% Mature", "% Known", "% Proper Nouns"]
+            if process_lines:
+                headers += ["% Known Lines", "% i+1 Lines"]
+            self.writeOutput('\t'.join(headers) + '\n')
 
             mw.progress.start( label='Measuring readability', max=len(list_of_files), immediate=True )
             for n, file_path in enumerate(sorted(list_of_files, key=natural_keys)):
@@ -1224,8 +1251,6 @@ class AnalyzerDialog(QDialog):
         learned_tot = 0
         learned_morphs = []
 
-        all_missing_morphs = []
-
         def get_line_readability(show, known_db):
             known_lines = 0
             for line_morphs in show.line_morphs:
@@ -1253,6 +1278,8 @@ class AnalyzerDialog(QDialog):
                 self.ui.studyPlanTable.setHorizontalHeaderLabels([
                     "Input", "To Study\nMorphs ", "Cummulative\nMorphs", "Old Morph\nReadability %", "New Morph\nReadability %",
                     "Old Line\nReadability %", "New Line\nReadability %", "Avg Study\nFreq", "Avg Study\nPer Instance", "New Master\nFreq %"])
+                for column in (5, 6):
+                    self.ui.studyPlanTable.setColumnHidden(column, not process_lines)
 
                 mw.progress.start( label='Building study plan', max=len(sources), immediate=True )
 
@@ -1260,8 +1287,11 @@ class AnalyzerDialog(QDialog):
                     nonlocal learned_tot
 
                     learned_tot += study_result.learned_m
-                    source_str = "'%s' study goal: (%3d/%4d) morph readability: %0.2f -> %0.2f line readability: %0.2f -> %0.2f\n" % (
-                        source.name, study_result.learned_m, learned_tot, study_result.old_readability, study_result.new_readability, old_line_readability, new_line_readability)
+                    source_str = "'%s' study goal: (%3d/%4d) morph readability: %0.2f -> %0.2f" % (
+                        source.name, study_result.learned_m, learned_tot, study_result.old_readability, study_result.new_readability)
+                    if process_lines:
+                        source_str += " line readability: %0.2f -> %0.2f" % (old_line_readability, new_line_readability)
+                    source_str += "\n"
                     self.writeOutput(source_str)
                     f.write(source_str)
 
@@ -1366,10 +1396,8 @@ class AnalyzerDialog(QDialog):
                     
                     # Followed by all remaining morphs sorted by score.
                     if self.fill_all_morphs_in_plan:
-                        for m in sorted(all_missing_morphs, key=operator.itemgetter(5), reverse=True):
-                            if (m.morph in unique_set):
-                                continue
-                            if m.master_count < self.minimum_master_frequency:
+                        for m in self.unplannedMorphs(sources, known_db, unknown_db):
+                            if m.morph in unique_set:
                                 continue
                             unique_set.add(m.morph)
                             self.freq_set.add((m.morph.base, m.morph.read))
