@@ -34,6 +34,7 @@ except:
 
 from .morphemes import Morpheme, MorphDb, getMorphemes, altIncludesMorpheme
 from .morphemizer import getAllMorphemizers
+from .frequency_list import read_frequency_list, WORD_LIST
 from .preferences import get_preference as cfg, get_default_preference, update_preferences
 from .util import mw
 from anki.utils import strip_html
@@ -968,17 +969,14 @@ class AnalyzerDialog(QDialog):
             self.writeOutput("Using the included Japanese frequency list.\n")
 
         if os.path.isfile(master_freq_path):
-            with io.open(master_freq_path, encoding='utf-8-sig') as csvfile:
-                csvreader = csv.reader(csvfile, delimiter="\t")
-                for row in csvreader:
-                    try:
-                        instances = int(row[0])
-                        m = Morpheme(row[1], row[2], row[2], row[3], row[4], row[5])
-
-                        self.master_db.addMorph(m, instances)
-                        self.master_total_instances += instances
-                    except:
-                        pass
+            entries, list_format, skipped = read_frequency_list(master_freq_path, morphemizer)
+            for m, instances in entries:
+                self.master_db.addMorph(m, instances)
+                self.master_total_instances += instances
+            if list_format == WORD_LIST:
+                self.writeOutput("This list has no counts: they are estimated from the order of the words.\n")
+            if skipped:
+                self.writeOutput("Left out %d words which the morphemizer does not read as single words.\n" % skipped)
             self.writeOutput("Master morphs loaded: K %d V %d\n" % (
                 self.master_db.getTotalNormMorphs(), self.master_db.getTotalVariationMorphs()))
         else:

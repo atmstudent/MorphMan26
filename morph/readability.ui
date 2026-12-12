@@ -238,7 +238,7 @@
                  <string>Master Frequency List</string>
                 </property>
                 <property name="toolTip">
-                 <string>A list of how common each word is, in the format of an instance_freq_report.txt file. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
+                 <string>A list of how common each word is: an instance_freq_report.txt file, a word count report or one word per line, most common first. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
                 </property>
                </widget>
               </item>
@@ -250,14 +250,14 @@
                    <string>...</string>
                   </property>
                   <property name="toolTip">
-                   <string>A list of how common each word is, in the format of an instance_freq_report.txt file. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
+                   <string>A list of how common each word is: an instance_freq_report.txt file, a word count report or one word per line, most common first. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
                   </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QLineEdit" name="masterFreqEdit">
                   <property name="toolTip">
-                   <string>A list of how common each word is, in the format of an instance_freq_report.txt file. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
+                   <string>A list of how common each word is: an instance_freq_report.txt file, a word count report or one word per line, most common first. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
                   </property>
                  </widget>
                 </item>
