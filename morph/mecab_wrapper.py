@@ -185,14 +185,14 @@ def mecab():  # IO MecabProc
     if importlib.util.find_spec('MecabUnidic'):
         try:
             reading = importlib.import_module('MecabUnidic.reading')
-            mecab_source = 'MecabUnidic from addon MecabUnidic'
+            mecab_source = 'MecabUnidic addon'
         except ModuleNotFoundError:
             pass
     
     if importlib.util.find_spec('13462835'):
         try:
             reading = importlib.import_module('13462835.reading')
-            mecab_source = 'MecabUnidic from addon 13462835'
+            mecab_source = 'MecabUnidic addon'
         except ModuleNotFoundError:
             pass
 
@@ -200,7 +200,7 @@ def mecab():  # IO MecabProc
     if (not reading) and importlib.util.find_spec('3918629684'):
         try:
             reading = importlib.import_module('3918629684.reading')
-            mecab_source = 'Japanese Support from addon 3918629684'
+            mecab_source = 'Japanese Support addon'
         except ModuleNotFoundError:
             pass
 
@@ -208,14 +208,14 @@ def mecab():  # IO MecabProc
     if (not reading) and importlib.util.find_spec('MIAJapaneseSupport'):
         try:
             reading = importlib.import_module('MIAJapaneseSupport.reading')
-            mecab_source = 'MIAJapaneseSupport from addon MIAJapaneseSupport'
+            mecab_source = 'MIA Japanese Support addon'
         except ModuleNotFoundError:
             pass
     # 4nd priority - MigakuJapaneseSupport via Anki code (278530045)
     if (not reading) and importlib.util.find_spec('278530045'):
         try:
             reading = importlib.import_module('278530045.reading')
-            mecab_source = 'Migaku Japanese support from addon 278530045'
+            mecab_source = 'Migaku Japanese Support addon'
         except ModuleNotFoundError:
             pass
 

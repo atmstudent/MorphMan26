@@ -17,6 +17,7 @@ from collections import namedtuple
 from contextlib import redirect_stdout, redirect_stderr
 
 from aqt.qt import *
+from aqt.utils import disable_help_button, restoreGeom, saveGeom
 
 isSupportingWebSockets = False
 try:
@@ -31,13 +32,14 @@ except:
 
 from .morphemes import Morpheme, MorphDb, getMorphemes, altIncludesMorpheme
 from .morphemizer import getAllMorphemizers
-from .preferences import get_preference as cfg, update_preferences
+from .preferences import get_preference as cfg, get_default_preference, update_preferences
 from .util import mw
 from anki.utils import strip_html
 
 from . import customTableWidget
 from . import readability_ui
 from . import readability_settings_ui
+from .UI.settingRows import Revert
 
 importlib.reload(customTableWidget)
 importlib.reload(readability_ui)
@@ -315,6 +317,11 @@ def migakuDictDbPath():
 SourceStudyResult = namedtuple('SourceStudyResult', ['old_readability', 'new_readability', 'learned_m', 'total_freq', 'avg_freq', 'avg_rate'])
 SchedulingMorph = namedtuple('SchedulingMorph', ['score', 'master_count', 'unknown_count', 'source_unknown_count', 'count', 'morph'])
 
+def styleDescriptions(dialog):
+    for label in dialog.findChildren(QLabel):
+        if label.objectName().endswith('Description'):
+            label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+
 class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super(SettingsDialog, self).__init__(parent)
@@ -322,9 +329,8 @@ class SettingsDialog(QDialog):
         self.mw = parent
         self.ui = readability_settings_ui.Ui_ReadabilitySettingsDialog()
         self.ui.setupUi(self)
-        for label in self.findChildren(QLabel):
-            if label.objectName().endswith('Description'):
-                label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        styleDescriptions(self)
+        disable_help_button(self)
 
         # Study Plan Settings
         self.ui.alwaysAddMinimumFreqCheckBox.setChecked(cfg('Option_AlwaysAddMinFreqMorphs'))
@@ -358,6 +364,26 @@ class SettingsDialog(QDialog):
 
         self.ui.buttonBox.accepted.connect(self.onAccept)
         self.ui.buttonBox.rejected.connect(self.onReject)
+        default = get_default_preference
+        self.reverts = [Revert(control, default(key)) for control, key in (
+            (self.ui.alwaysAddMinimumFreqCheckBox, 'Option_AlwaysAddMinFreqMorphs'),
+            (self.ui.alwaysMeetReadTargettCheckBox, 'Option_AlwaysMeetReadabilityTarget'),
+            (self.ui.resetLearnedAfterEachInputCheckBox, 'Option_ResetLearnedAfterEachInput'),
+            (self.ui.optimalMasterTargetSpinBox, 'Option_OptimalMasterTarget'),
+            (self.ui.fillAllMorphsCheckBox, 'Option_FillAllMorphsInStudyPlan'),
+            (self.ui.saveMissingWordsCheckBox, 'Option_SaveMissingWordReport'),
+            (self.ui.saveSeparateWordReportsCheckBox, 'Option_SaveSeparateWordReports'),
+            (self.ui.saveReadabilityDBCheckBox, 'Option_SaveReadabilityDB'),
+            (self.ui.migakuDictionaryTagsCheckBox, 'Option_MigakuDictionaryFreq'),
+            (self.ui.webServiceCheckBox, 'Option_EnableWebService'))]
+
+        restore = self.ui.buttonBox.addButton(QDialogButtonBox.StandardButton.RestoreDefaults)
+        restore.clicked.connect(lambda _checked: self.restoreDefaults())
+
+    def restoreDefaults(self):
+        """Show the default values; they are only saved with OK"""
+        for revert in self.reverts:
+            revert.restore()
 
     def onAccept(self):
         pref = {}
@@ -393,6 +419,11 @@ class AnalyzerDialog(QDialog):
         self.mw = parent
         self.ui = readability_ui.Ui_ReadabilityDialog()
         self.ui.setupUi(self)
+        styleDescriptions(self)
+        disable_help_button(self)
+        restoreGeom(self, 'morphmanReadability')
+        self.ui.splitter.setSizes([460, 640])
+        self.ui.restoreDefaultsButton.clicked.connect(lambda _checked: self.restoreDefaults())
 
         # Init morphemizer
         self.ui.morphemizerComboBox.setMorphemizers(getAllMorphemizers())
@@ -422,6 +453,21 @@ class AnalyzerDialog(QDialog):
         self.ui.processLinesCheckBox.setChecked(cfg('Option_ProcessLines'))
 
         # Connect buttons
+        default = get_default_preference
+        self.reverts = [Revert(self.ui.morphemizerComboBox, 0)]  # the first morphemizer
+        self.reverts += [Revert(control, default(key)) for control, key in (
+            (self.ui.inputPathEdit, 'Option_AnalysisInputPath'),
+            (self.ui.masterFreqEdit, 'Option_MasterFrequencyListPath'),
+            (self.ui.knownMorphsEdit, 'path_known'),
+            (self.ui.outputFrequencyEdit, 'path_dbs'),
+            (self.ui.minFrequencySpinBox, 'Option_DefaultMinimumMasterFrequency'),
+            (self.ui.targetSpinBox, 'Option_DefaultStudyTarget'),
+            (self.ui.studyPlanCheckBox, 'Option_SaveStudyPlan'),
+            (self.ui.frequencyListCheckBox, 'Option_SaveFrequencyList'),
+            (self.ui.wordReportCheckBox, 'Option_SaveWordReport'),
+            (self.ui.groupByDirCheckBox, 'Option_GroupByDir'),
+            (self.ui.processLinesCheckBox, 'Option_ProcessLines'))]
+
         self.ui.analyzeButton.clicked.connect(lambda le: self.onAnalyze())
         self.ui.closeButton.clicked.connect(lambda le: self.close())
 
@@ -452,6 +498,11 @@ class AnalyzerDialog(QDialog):
             
             self.server.newConnection.connect(self.onNewConnection)
             self.write('Web Service Listening: ' + str(self.server.isListening()) + '\n')
+
+    def restoreDefaults(self):
+        """Show the default values; like any other change here they are saved by Analyze"""
+        for revert in self.reverts:
+            revert.restore()
 
     def onNewConnection(self):
         print(self.sender())
@@ -545,6 +596,7 @@ class AnalyzerDialog(QDialog):
         #self.clients.remove(client)
 
     def closeEvent(self, *args, **kwargs):
+        saveGeom(self, 'morphmanReadability')
         print('closing analyzer')
         if self.server:
             self.clients.clear()

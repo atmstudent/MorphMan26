@@ -73,7 +73,7 @@ default = {
     # configure morph man index algorithm
     'min good sentence length': 2,
     # +1000 MMI per morpheme outside the "good" length range
-    'max good sentence length': 30,
+    'max good sentence length': 20,
     # -reinforce_weight / maturity MMI per known that is not yet mature
     'reinforce new vocab weight': 5.0,
     # -verb_bonus if at least one unknown is a verb

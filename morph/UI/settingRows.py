@@ -1,10 +1,84 @@
 # -*- coding: utf-8 -*-
 """Widgets for the options in settings_spec: a control with its explanation always visible below it."""
+import math
+
 from aqt.qt import (QCheckBox, QComboBox, QDoubleSpinBox, QHBoxLayout, QKeySequence, QKeySequenceEdit, QLabel,
-                    QLineEdit, QPalette, QSizePolicy, QSpinBox, Qt, QVBoxLayout, QWidget)
+                    QLineEdit, QPalette, QSizePolicy, QSpinBox, Qt, QToolButton, QVBoxLayout, QWidget)
 
 _UNITS = [('seconds', 1), ('minutes', 60), ('hours', 3600), ('days', 86400)]
 _BIG = 100000000
+
+
+def intro_label(text):
+    """The introduction at the top of a tab: normal text colour, slightly larger than the options"""
+    label = QLabel(text)
+    label.setWordWrap(True)
+    font = label.font()
+    font.setPointSizeF(font.pointSizeF() * 1.15)
+    label.setFont(font)
+    label.setContentsMargins(0, 12, 0, 12)
+    return label
+
+
+def revert_button(on_click):
+    """Shown, like in Anki's deck options, while a value differs from its default"""
+    button = QToolButton()
+    button.setText('\u21ba')
+    button.setToolTip('Restore the default')
+    button.setAutoRaise(True)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    policy = button.sizePolicy()
+    policy.setRetainSizeWhenHidden(True)
+    button.setSizePolicy(policy)
+    button.clicked.connect(lambda _checked: on_click())
+    return button
+
+
+def _find_in_layout(layout, widget):
+    for i in range(layout.count()):
+        item = layout.itemAt(i)
+        if item.widget() is widget:
+            return layout, i
+        found = item.layout() and _find_in_layout(item.layout(), widget)
+        if found:
+            return found
+    return None
+
+
+class Revert:
+    """Adds a revert button next to a control of an existing (Qt Designer) layout"""
+
+    def __init__(self, control, default):
+        self.default = default
+        if isinstance(control, QCheckBox):
+            self._get, self._set, signal = control.isChecked, control.setChecked, control.toggled
+        elif isinstance(control, QComboBox):
+            self._get, self._set, signal = control.currentIndex, control.setCurrentIndex, control.currentIndexChanged
+        elif isinstance(control, QLineEdit):
+            self._get, self._set, signal = control.text, control.setText, control.textChanged
+        else:
+            self._get, self._set, signal = control.value, control.setValue, control.valueChanged
+
+        self.button = revert_button(self.restore)
+        layout, index = _find_in_layout(control.parentWidget().layout(), control)
+        if isinstance(layout, QHBoxLayout):
+            layout.insertWidget(index + 1, self.button)
+        else:
+            layout.removeWidget(control)
+            row = QHBoxLayout()
+            row.addWidget(control)
+            row.addStretch()
+            row.addWidget(self.button)
+            layout.insertLayout(index, row)
+
+        signal.connect(lambda *_args: self.update())
+        self.update()
+
+    def restore(self):
+        self._set(self.default)
+
+    def update(self):
+        self.button.setVisible(self._get() != self.default)
 
 
 def description_label(text):
@@ -18,9 +92,10 @@ def description_label(text):
 class SettingRow(QWidget):
     """One option. value() returns the loaded value unchanged unless the user edited the control."""
 
-    def __init__(self, setting, parent=None):
+    def __init__(self, setting, default, parent=None):
         super().__init__(parent)
         self.setting = setting
+        self.default = default
         self._loaded = None
         self._loaded_state = None
 
@@ -29,17 +104,50 @@ class SettingRow(QWidget):
         layout.setSpacing(1)
         description = description_label(setting.description)
 
+        self.revert = revert_button(self.restore)
+
+        row = QHBoxLayout()
         if setting.kind == 'bool':
             self.control = QCheckBox(setting.label)
-            layout.addWidget(self.control)
+            row.addWidget(self.control)
+            row.addStretch()
             description.setIndent(24)
         else:
-            row = QHBoxLayout()
             row.addWidget(QLabel(setting.label))
             row.addStretch()
             self._add_controls(row)
-            layout.addLayout(row)
+        row.addWidget(self.revert)
+        layout.addLayout(row)
         layout.addWidget(description)
+        self._connect_changes()
+
+    def _connect_changes(self):
+        kind = self.setting.kind
+        if kind == 'bool':
+            signals = [self.control.toggled]
+        elif kind == 'key':
+            signals = [self.control.keySequenceChanged]
+        elif kind in ('int', 'float'):
+            signals = [self.control.valueChanged]
+        elif kind == 'duration':
+            signals = [self.control.valueChanged, self.unit.currentIndexChanged]
+        else:
+            signals = [self.control.textChanged]
+        for signal in signals:
+            signal.connect(lambda *_args: self._update_revert())
+
+    def set_default(self, default):
+        self.default = default
+        self._update_revert()
+
+    def is_default(self):
+        value = self.value()
+        if self.setting.kind in ('float', 'duration'):
+            return math.isclose(value, self.default, rel_tol=1e-9)
+        return value == self.default
+
+    def _update_revert(self):
+        self.revert.setVisible(not self.is_default())
 
     def _add_controls(self, row):
         kind = self.setting.kind
@@ -110,16 +218,11 @@ class SettingRow(QWidget):
         self._show(value)
         self._loaded = value
         self._loaded_state = self._state()
+        self._update_revert()
 
-    def restore(self, default):
+    def restore(self):
         """Show the default; nothing is saved until the dialog is applied"""
-        self._show(default)
-        if self._state() != self._loaded_state:
-            self._loaded = None
-            self._loaded_state = None
-        if self._loaded_state is None:
-            self._loaded = default
-            self._loaded_state = self._state()
+        self.load(self.default)
 
     def value(self):
         state = self._state()

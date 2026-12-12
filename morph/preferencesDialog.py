@@ -1,12 +1,13 @@
 from aqt.qt import *
 
-from aqt.utils import tooltip
+from aqt.operations import CollectionOp
+from aqt.utils import askUser, disable_help_button, restoreGeom, saveGeom, tooltip
 
 from .util import mw, mkBtn, applyMenuShortcuts
 from .preferences import get_preference, get_default_preference, save_preferences
 from .morphemizer import getAllMorphemizers
 from .UI import MorphemizerComboBox
-from .UI.settingRows import SettingRow, description_label
+from .UI.settingRows import SettingRow, description_label, intro_label, revert_button
 from . import settings_spec
 
 # only for jedi-auto-completion
@@ -22,6 +23,8 @@ class PreferencesDialog(QDialog):
         self.setModal(True)
         self.rowGui = []
         self.resize(950, 700)
+        restoreGeom(self, 'morphmanPreferences')
+        disable_help_button(self)
 
         self.setWindowTitle('MorphMan Preferences')
         self.vbox = QVBoxLayout(self)
@@ -32,21 +35,29 @@ class PreferencesDialog(QDialog):
         self.createNoteFilterTab()
         for tab in settings_spec.TABS:
             self.createSettingsTab(tab)
+        self.setupDependencies()
+        for control in self.tagControls():
+            control.textChanged.connect(lambda _text: self.updateHierarchyCheckBox())
+        self.updateHierarchyCheckBox()
         self.createButtons()
 
         self.setLayout(self.vbox)
 
     def createNoteFilterTab(self):
-        self.frame1 = QWidget()
-        self.tabWidget.addTab(self.frame1, "Note Filter")
-        vbox = QVBoxLayout()
-        self.frame1.setLayout(vbox)
-        vbox.setContentsMargins(0, 20, 0, 0)
+        content = QWidget()
+        page = QVBoxLayout(content)
+        page.addWidget(intro_label('Choose which notes MorphMan reads, and in which fields it looks for words.'))
+        group = QGroupBox('Filters')
+        vbox = QVBoxLayout(group)
+        page.addWidget(group)
 
         self.tableModel = QStandardItemModel(0, 6)
         self.tableView = QTableView()
         self.tableView.setModel(self.tableModel)
         self.tableView.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        # the names in the two drop-downs are long
+        for column in (0, 3):
+            self.tableView.horizontalHeader().setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         self.tableView.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tableView.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tableModel.setHeaderData(0, Qt.Orientation.Horizontal, "Note type")
@@ -62,14 +73,12 @@ class PreferencesDialog(QDialog):
         for i, row in enumerate(rowData):
             self.setTableRow(i, row)
 
-        label = QLabel(
-            "Any card that has the given `Note type` and all of the given `Tags` will have its `Fields` analyzed with the specified `Morphemizer`. " +
-            "A morphemizer specifies how words are extraced from a sentence. `Fields` and `Tags` are both comma-separated lists (e.x: \"tag1, tag2, tag3\"). " +
-            "If `Tags` is empty, there are no tag restrictions. " +
-            "If `Modify` is deactivated, the note will only be analyzed.\n\nIf a note is matched multple times, only the first filter in this list will be used.")
-        label.setWordWrap(True)
-        vbox.addWidget(label)
-        vbox.addSpacing(20)
+        vbox.addWidget(description_label(
+            'A filter applies to notes of its note type that have all of its tags (leave empty for no restriction). '
+            'The fields are split into words by the morphemizer; choose the one for your language.\n'
+            'Read: count the words of these notes. Modify: also write tags, fields and new card order to them.\n'
+            'Separate several tags or fields with commas. A note matching several filters uses the first one in the '
+            'list.'))
         vbox.addWidget(self.tableView)
 
         hbox = QHBoxLayout()
@@ -79,11 +88,19 @@ class PreferencesDialog(QDialog):
         self.delete = mkBtn("Delete", self.onDelete, hbox)
         self.up = mkBtn("Up", self.onUp, hbox)
         self.down = mkBtn("Down", self.onDown, hbox)
+        self.addScrollingTab(content, 'Note Filter')
+
+    def addScrollingTab(self, content, title):
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(content)
+        self.tabWidget.addTab(scroll, title)
 
     def createSettingsTab(self, tab):
         content = QWidget()
         vbox = QVBoxLayout(content)
-        vbox.addWidget(description_label(settings_spec.TAB_INTROS[tab]))
+        vbox.addWidget(intro_label(settings_spec.TAB_INTROS[tab]))
 
         rows = []
         groups = {}
@@ -94,11 +111,14 @@ class PreferencesDialog(QDialog):
                 group = QGroupBox(setting.group)
                 groups[setting.group] = QVBoxLayout(group)
                 vbox.addWidget(group)
-            row = SettingRow(setting)
+            row = SettingRow(setting, get_default_preference(setting.key))
             row.load(get_preference(setting.key))
             groups[setting.group].addWidget(row)
             rows.append(row)
             self.settingRows[setting.key] = row
+
+        if tab == settings_spec.TAGS:
+            vbox.insertWidget(1, self.createHierarchyOption())
 
         restore = QPushButton("Restore defaults on this tab")
         restore.setAutoDefault(False)
@@ -106,28 +126,75 @@ class PreferencesDialog(QDialog):
         vbox.addWidget(restore, 0, Qt.AlignmentFlag.AlignLeft)
         vbox.addStretch()
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setWidget(content)
-        self.tabWidget.addTab(scroll, tab)
+        self.addScrollingTab(content, tab)
+
+    def createHierarchyOption(self):
+        """A shortcut which edits the tag names between mm_name and mm::name"""
+        widget = QGroupBox('Card browser')
+        vbox = QVBoxLayout(widget)
+        self.hierarchyCheckBox = QCheckBox('Group the tags under "mm" in the card browser')
+        self.hierarchyRevert = revert_button(lambda: self.setTagHierarchy(False))
+        row = QHBoxLayout()
+        row.addWidget(self.hierarchyCheckBox)
+        row.addStretch()
+        row.addWidget(self.hierarchyRevert)
+        vbox.addLayout(row)
+        help_text = description_label(
+            'Writes the names below as mm::comprehension instead of mm_comprehension. When you save a new name, '
+            'you are asked whether to rename the tags already on your notes.')
+        help_text.setIndent(24)
+        vbox.addWidget(help_text)
+        self.hierarchyCheckBox.clicked.connect(self.setTagHierarchy)
+        return widget
+
+    def tagControls(self):
+        return [self.settingRows[key].control for key in settings_spec.TAG_KEYS]
+
+    def updateHierarchyCheckBox(self):
+        names = [control.text() for control in self.tagControls()]
+        grouped = any(n.startswith('mm::') for n in names) and not any(n.startswith('mm_') for n in names)
+        self.hierarchyCheckBox.setChecked(grouped)
+        self.hierarchyRevert.setVisible(grouped)
+        for key in settings_spec.TAG_KEYS:
+            default = get_default_preference(key)
+            if grouped and default.startswith('mm_'):
+                default = 'mm::' + default[len('mm_'):]
+            self.settingRows[key].set_default(default)
+
+    def setTagHierarchy(self, enabled):
+        old, new = ('mm_', 'mm::') if enabled else ('mm::', 'mm_')
+        for control in self.tagControls():
+            if control.text().startswith(old):
+                control.setText(new + control.text()[len(old):])
+        self.updateHierarchyCheckBox()
+
+    def setupDependencies(self):
+        """Grey out the options which have no effect while another option is off"""
+        for key, dependents in settings_spec.DEPENDENTS.items():
+            master = self.settingRows[key].control
+
+            def update(enabled, dependents=dependents):
+                for dependent in dependents:
+                    self.settingRows[dependent].setEnabled(enabled)
+
+            master.toggled.connect(update)
+            update(master.isChecked())
 
     def restoreDefaults(self, rows):
+        if any(row.setting.key in settings_spec.TAG_KEYS for row in rows):
+            self.setTagHierarchy(False)
         for row in rows:
-            row.restore(get_default_preference(row.setting.key))
+            row.restore()
 
     def createButtons(self):
-        hbox = QHBoxLayout()
-        self.vbox.addLayout(hbox)
-        buttonCancel = QPushButton("&Cancel")
-        hbox.addWidget(buttonCancel, 1, Qt.AlignmentFlag.AlignRight)
-        buttonCancel.setMaximumWidth(150)
-        buttonCancel.clicked.connect(self.onCancel)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.onOkay)
+        buttons.rejected.connect(self.onCancel)
+        self.vbox.addWidget(buttons)
 
-        buttonOkay = QPushButton("&Apply")
-        hbox.addWidget(buttonOkay)
-        buttonOkay.setMaximumWidth(150)
-        buttonOkay.clicked.connect(self.onOkay)
+    def done(self, result):
+        saveGeom(self, 'morphmanPreferences')
+        super().done(result)
 
     # see preferences.jcfg_default()['Filter'] for type of data
     def setTableRow(self, rowIndex, data):
@@ -207,13 +274,32 @@ class PreferencesDialog(QDialog):
         return cfg
 
     def onCancel(self):
-        self.close()
+        self.reject()
 
     def onOkay(self):
-        save_preferences(self.readConfigFromGui())
+        values = self.readConfigFromGui()
+        renames = self.tagRenames(values)
+        save_preferences(values)
         applyMenuShortcuts()
-        self.close()
+        self.accept()
         tooltip('Please recalculate your database to avoid unexpected behaviour.')
+        if renames and askUser(
+                'You changed tag names. Also rename the tags on your notes?\n\n%s\n\nIf you answer no, the old tags '
+                'stay on your notes and MorphMan ignores them, including "already known".'
+                % '\n'.join('%s  \u2192  %s' % rename for rename in renames), parent=mw):
+            renameTags(renames)
+
+    @staticmethod
+    def tagRenames(values):
+        """(old, new) for the changed tag names whose old tag exists in the collection"""
+        existing = {tag.lower() for tag in mw.col.tags.all()}
+        renames = {}
+        for key in settings_spec.TAG_KEYS:
+            old, new = get_preference(key), values[key].strip()
+            prefix = old.lower() + '::'
+            if new and old != new and any(t == old.lower() or t.startswith(prefix) for t in existing):
+                renames[old] = new
+        return list(renames.items())
 
     def getCurrentRow(self):
         indexes = self.tableView.selectedIndexes()
@@ -256,6 +342,17 @@ class PreferencesDialog(QDialog):
         row = self.getCurrentRow()
         self.moveRowUp(row + 1)
         self.tableView.selectRow(row + 1)
+
+
+def renameTags(renames):
+    """Rename tags on all notes, as one undo step"""
+    def op(col):
+        undo_entry = col.add_custom_undo_entry('Rename MorphMan tags')
+        for old, new in renames:
+            col.tags.rename(old, new)
+        return col.merge_undo_entries(undo_entry)
+
+    CollectionOp(parent=mw, op=op).success(lambda _changes: tooltip('Tags renamed.')).run_in_background()
 
 
 def main():

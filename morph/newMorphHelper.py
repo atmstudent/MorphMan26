@@ -81,7 +81,8 @@ def markFocusSeen(self, card):
         seenMorphs.setdefault(f, set()).add(card.id)
     q = focusQuery(focusName(), focusMorphs)
     num_skipped = len(self.mw.col.find_notes(q)) - 1
-    if num_skipped and cfg('print number of alternatives skipped'):
+    skipping = cfg('next new card feature', None, mw.col.decks.get_current_id())
+    if num_skipped and skipping and cfg('print number of alternatives skipped'):
         notice = '%d alternatives will be skipped' % num_skipped
         pendingNotices.append(notice)
         tooltip(notice)

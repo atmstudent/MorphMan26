@@ -29,6 +29,18 @@ TAB_INTROS = {
 }
 
 
+TAG_KEYS = [
+    'Tag_Vocab', 'Tag_Comprehension', 'Tag_Fresh', 'Tag_NotReady', 'Tag_AlreadyKnown', 'Tag_Priority',
+    'Tag_Frequency', 'Tag_TooShort', 'Tag_TooLong']
+
+# options which do nothing while the given option is off
+DEPENDENTS = {
+    'next new card feature': [
+        'Option_SkipComprehensionCards', 'Option_SkipFreshVocabCards', 'Option_SkipFocusMorphSeenToday',
+        'auto skip alternatives', 'print number of alternatives skipped', 'print number of skipped cards'],
+}
+
+
 def _s(tab, group, key, label, kind, description):
     return Setting(key, tab, group, label, kind, description)
 
@@ -62,7 +74,7 @@ SETTINGS = [
        'Turn off to leave out the Priority, Too short and Too long tags.'),
 
     _s(REVIEWING, 'Skipping new cards', 'next new card feature', 'Skip new cards you do not need', 'bool',
-       'Master switch. When off, new cards are never skipped, whatever is chosen below.'),
+       'Master switch. When off, new cards are never skipped and the options that depend on this are greyed out.'),
     _s(REVIEWING, 'Skipping new cards', 'Option_SkipComprehensionCards', 'Skip comprehension cards', 'bool',
        'Skip cards whose words are all mature. They practise reading but teach no new word.'),
     _s(REVIEWING, 'Skipping new cards', 'Option_SkipFreshVocabCards', 'Skip cards with only fresh vocabulary', 'bool',
@@ -81,17 +93,28 @@ SETTINGS = [
     _s(PARSING, 'Words', 'Option_ProperNounsAlreadyKnown', 'Treat proper nouns as known', 'bool',
        'Names of people and places do not count as unknown words. Currently works for Japanese only.'),
     _s(PARSING, 'Words', 'Option_IgnoreGrammarPosition', 'Ignore part of speech', 'bool',
-       'Treat a word as the same word whether it is used as a noun, verb, helper and so on.'),
+       'Mainly for Japanese; it does nothing for languages with spaces. You do not need this for verb forms: '
+       '行かない is read as 行く + ない, and you learn the ending ない once for all verbs.\n'
+       'This option only merges words which are written and read the same but have different parts of speech. For '
+       'example, the ending ない in 行かない and the adjective ない in お金がない ("I have no money").\n'
+       'Off: they are two words, each learned separately.\n'
+       'On: learning either makes both known. A few more cards become ready, but a use you have not really learned '
+       'can be counted as known.'),
     _s(PARSING, 'Words', 'Option_IgnoreSuspendedLeeches', 'Ignore suspended leeches', 'bool',
-       'Cards that are suspended and tagged "leech" do not make their words known.'),
+       'A leech is a card you keep forgetting, which Anki tags "leech" and can suspend. On: words on suspended '
+       'leeches no longer count as learned, so other cards with those words are offered again. Off: they count '
+       'according to their interval. Cards you suspended for other reasons count either way.'),
     _s(PARSING, 'Text in brackets', 'Option_IgnoreBracketContents', 'Ignore text in [ ]', 'bool',
        'For example furigana readings and pitch accent.'),
     _s(PARSING, 'Text in brackets', 'Option_IgnoreSlimRoundBracketContents', 'Ignore text in ( )', 'bool',
        'For example character names or readings in scripts.'),
     _s(PARSING, 'Text in brackets', 'Option_IgnoreRoundBracketContents', 'Ignore text in Japanese wide （ ）', 'bool',
        'The same, for the wide brackets used in Japanese text.'),
-    _s(PARSING, 'Importing text files', 'text file import maturity', 'Maturity of imported words (days)', 'int',
-       'Words extracted from a file in the Database Manager count as if reviewed with this interval.'),
+    _s(PARSING, 'Importing text files', 'text file import maturity', 'Interval for imported words (days)', 'int',
+       'Used by "Extract morphemes from file" in the Database Manager. Words from a text file have no cards, so they '
+       'are saved as if you had a card for each with this interval, which decides how well you know them. Above the '
+       '"mature" interval (21 days unless you changed it) they count as mature; a lower number makes them only known; '
+       '0 leaves them unknown. This affects files you extract from now on.'),
 
     _s(ORDER, 'When is a word known?', 'threshold_known', 'Known after an interval of', 'duration',
        'A word is known once a card containing it has a longer interval than this. Keep it at a few seconds to count '
@@ -109,9 +132,11 @@ SETTINGS = [
     _s(ORDER, 'New card order', 'only update k+2 and below', 'Leave hard notes untouched', 'bool',
        'Do not update notes with three or more unknown words. Fewer notes change, so syncing is lighter.'),
     _s(ORDER, 'Sentence length', 'min good sentence length', 'Minimum good length (words)', 'int',
-       'Shorter sentences are ranked later.'),
+       'Shorter sentences are ranked later. Every different word counts once; in Japanese, particles and verb '
+       'endings are words too.'),
     _s(ORDER, 'Sentence length', 'max good sentence length', 'Maximum good length (words)', 'int',
-       'Longer sentences are ranked later (1000 index points per extra word, up to 9000).'),
+       'Longer sentences are ranked later (1000 index points per extra word, up to 9000). Counted the same way: a '
+       '17-character Japanese sentence is about 11 words.'),
     _s(ORDER, 'Bonuses (higher means studied sooner)', 'frequency.txt bonus', 'Frequency list bonus', 'int',
        'Given in full for the first word in frequency.txt, shrinking to almost nothing for the last.'),
     _s(ORDER, 'Bonuses (higher means studied sooner)', 'priority.db weight', 'Priority word bonus', 'int',

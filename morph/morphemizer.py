@@ -89,7 +89,8 @@ class MecabMorphemizer(Morphemizer):
             identity = getMecabIdentity()
         except:
             identity = 'UNAVAILABLE'
-        return 'Japanese ' + identity
+        # add-on names already say which language they are for
+        return identity if identity.endswith(' addon') else 'Japanese ' + identity
 
 
 ####################################################################################################
