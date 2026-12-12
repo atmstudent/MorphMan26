@@ -17,6 +17,8 @@ from collections import namedtuple
 from contextlib import redirect_stdout, redirect_stderr
 
 from aqt.qt import *
+from aqt import colors
+from aqt.theme import theme_manager
 from aqt.utils import disable_help_button, restoreGeom, saveGeom
 
 isSupportingWebSockets = False
@@ -80,7 +82,7 @@ def natural_keys(text):
     http://nedbatchelder.com/blog/200712/human_sorting.html
     (See Toothy's implementation in the comments)
     """
-    return [atoi(c) for c in re.split(r'(\d+)', text)]
+    return [atoi(c) for c in re.split(r'(\d+)', text.casefold())]
 
 class NaturalKeysTableWidgetItem(QTableWidgetItem):
     def __lt__(self, other):
@@ -322,6 +324,75 @@ def styleDescriptions(dialog):
         if label.objectName().endswith('Description'):
             label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
 
+# used for Japanese when no Master Frequency List is chosen, built by scripts/build_frequency_list.py
+BUNDLED_JAPANESE_LIST = os.path.join(os.path.dirname(__file__), 'data', 'japanese_frequency.txt')
+
+def bundledFrequencyList(morphemizer):
+    """The frequency list which comes with MorphMan for this language, or None"""
+    return BUNDLED_JAPANESE_LIST if morphemizer.getName() == 'MecabMorphemizer' else None
+
+def stylePrimaryButton(button):
+    """The main action of a window: large and filled with Anki's primary button colour"""
+    button.setStyleSheet(
+        'QPushButton {{ background: {0}; color: white; border: 1px solid {0}; border-radius: 5px; font-weight: bold; '
+        'padding: 9px; }} QPushButton:pressed {{ background: {1}; }}'.format(
+            theme_manager.var(colors.BUTTON_PRIMARY_GRADIENT_START),
+            theme_manager.var(colors.BUTTON_PRIMARY_GRADIENT_END)))
+    font = button.font()
+    font.setPointSizeF(font.pointSizeF() * 1.2)
+    button.setFont(font)
+
+# column titles, kept on short lines so that the columns stay narrow, and what they mean
+READABILITY_COLUMNS = [
+    ('Input', 'The file, or the folder with "Group By Directory".'),
+    ('Total\nMorphs', 'How many different words the input has.'),
+    ('Known\nMorphs', 'How many of those different words you know.'),
+    ('Known\nMorphs\n%', 'The share of the different words that you know.'),
+    ('Total\nInst.', 'Total instances: all the words of the input, counting every repetition.'),
+    ('Known\nInst.', 'Known instances: how many of all the words, counting every repetition, you know.'),
+    ('Young\n%', 'The share of all words which you know but which are not mature yet.'),
+    ('Mature\n%', 'The share of all words which are mature.'),
+    ('Known\n%', 'Readability: the share of all words that you know (young and mature).'),
+    ('Proper\nNoun\n%', 'The share of all words which are names of people, places and so on.'),
+    ('Line\nRead.\n%', 'Line readability: the share of lines in which you know every word.'),
+    ('i+1\nLines\n%', 'The share of lines with exactly one unknown word.'),
+]
+STUDY_PLAN_COLUMNS = [
+    ('Input', 'The file, or the folder with "Group By Directory".'),
+    ('To\nStudy', 'How many words to learn for this input.'),
+    ('Total\nto\nStudy', 'Words to learn for this input and all the rows above it.'),
+    ('Old\nRead.\n%', 'The share of all words of the input that you know before studying its words.'),
+    ('New\nRead.\n%', 'The share of all words of the input that you know after studying its words.'),
+    ('Old\nLine\n%', 'The share of lines in which you know every word, before studying.'),
+    ('New\nLine\n%', 'The share of lines in which you know every word, after studying.'),
+    ('Avg\nStudy\nFreq', 'How often the words to study appear in the Master Frequency List, on average. '
+                         'Higher means more useful words. 0 without a list.'),
+    ('Study\nper\nWord', 'Words to study divided by all words of the input. Higher means more new words for '
+                         'the same amount of text.'),
+    ('New\nMaster\n%', 'Readability of the Master Frequency List after studying this input and the ones before '
+                       'it. 0 without a list.'),
+]
+
+def setColumns(table, columns):
+    table.setColumnCount(len(columns))
+    table.setHorizontalHeaderLabels([title for title, _explanation in columns])
+    for i, (_title, explanation) in enumerate(columns):
+        table.horizontalHeaderItem(i).setToolTip(explanation)
+
+def fitColumns(table):
+    # Qt's own sizing adds wide margins to the headers, so size the columns from their text
+    header = table.horizontalHeader()
+    header.setMinimumSectionSize(36)
+    metrics = header.fontMetrics()
+    for column in range(1, table.columnCount()):
+        title = table.horizontalHeaderItem(column).text()
+        title_width = max(metrics.horizontalAdvance(line) for line in title.split('\n'))
+        table.setColumnWidth(column, max(title_width + 22, table.sizeHintForColumn(column) + 8))
+    table.resizeColumnToContents(0)
+    # the first column stays in view, so it must leave room for the others. Long names are shown on hover.
+    limit = min(220, max(110, table.viewport().width() // 2))
+    table.setColumnWidth(0, min(table.columnWidth(0), limit))
+
 class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super(SettingsDialog, self).__init__(parent)
@@ -420,12 +491,15 @@ class AnalyzerDialog(QDialog):
         disable_help_button(self)
         restoreGeom(self, 'morphmanReadability')
         self.ui.splitter.setSizes([460, 640])
+        stylePrimaryButton(self.ui.analyzeButton)
         self.ui.restoreDefaultsButton.clicked.connect(lambda _checked: self.restoreDefaults())
 
         # Init morphemizer
         self.ui.morphemizerComboBox.setMorphemizers(getAllMorphemizers())
         self.ui.morphemizerComboBox.setCurrentByName(cfg('DefaultMorphemizer'))
         self.ui.morphemizerComboBox.currentIndexChanged.connect(lambda idx: self.save_morphemizer())
+        self.ui.morphemizerComboBox.currentIndexChanged.connect(lambda idx: self.showBundledList())
+        self.showBundledList()
 
         # Default settings
         self.ui.inputPathEdit.setText(cfg('Option_AnalysisInputPath'))
@@ -621,6 +695,11 @@ class AnalyzerDialog(QDialog):
         self.ui.studyPlanTable.sortItems(index, order)       
         self.buildTotalStudyCount()
         
+
+    def showBundledList(self):
+        """Say in the empty field that there is a list anyway"""
+        self.ui.masterFreqEdit.setPlaceholderText(
+            'Empty: the included Japanese list' if bundledFrequencyList(self.morphemizer()) else '')
 
     def morphemizer(self):
         return self.ui.morphemizerComboBox.getCurrent()
@@ -884,6 +963,10 @@ class AnalyzerDialog(QDialog):
         # Map from Morpheme -> example sentence
         all_morph_sample = {}
 
+        if not master_freq_path.strip() and bundledFrequencyList(morphemizer):
+            master_freq_path = bundledFrequencyList(morphemizer)
+            self.writeOutput("Using the included Japanese frequency list.\n")
+
         if os.path.isfile(master_freq_path):
             with io.open(master_freq_path, encoding='utf-8-sig') as csvfile:
                 csvreader = csv.reader(csvfile, delimiter="\t")
@@ -1036,6 +1119,7 @@ class AnalyzerDialog(QDialog):
             self.ui.readabilityTable.setItem(row, 9, TablePercent(proper_noun_percent))
             self.ui.readabilityTable.setItem(row, 10, TablePercent(line_percent))
             self.ui.readabilityTable.setItem(row, 11, TablePercent(iplus1_percent))
+            self.ui.readabilityTable.item(row, 0).setToolTip(full_name)
 
             # save a local word report
             if self.save_separate_word_reports:
@@ -1142,10 +1226,7 @@ class AnalyzerDialog(QDialog):
         self.ui.readabilityTable.clear()
         self.ui.readabilityTable.setRowCount(0)
         self.ui.readabilityTable.setSortingEnabled(False)
-        self.ui.readabilityTable.setColumnCount(12)
-        self.ui.readabilityTable.setHorizontalHeaderLabels([
-            "Input", "Total\nMorphs", "Known\nMorphs", "Known\nMorphs %", "Total\nInstances", "Known\nInstances",
-            "Young\nInstances %", "Mature\nInstances %", "Known\nInstances %", "Proper\nNoun %", "Line\nReadability %", "i+1\nLines %"])
+        setColumns(self.ui.readabilityTable, READABILITY_COLUMNS)
         for column in (10, 11):
             self.ui.readabilityTable.setColumnHidden(column, not process_lines)
 
@@ -1169,7 +1250,9 @@ class AnalyzerDialog(QDialog):
                     measure_readability(file_path, corp_name)
 
             def get_loc_str(loc):
-                return loc[1] + ' : ' + (os.path.dirname(loc[0]) if group_by_dir else loc[0])
+                name = os.path.dirname(loc[0]) if group_by_dir else loc[0]
+                # words loaded from a .corpusdb also need to name that file
+                return name if loc[1] == 'text' else loc[1] + ' : ' + name
 
             total_locs = len(corpus_db.ordered_locs)
             i = 0
@@ -1206,7 +1289,7 @@ class AnalyzerDialog(QDialog):
             return
 
         self.ui.readabilityTable.setSortingEnabled(True)
-        self.ui.readabilityTable.resizeColumnsToContents()       
+        fitColumns(self.ui.readabilityTable)
 
         if save_word_report:
             self.writeOutput("\n[Saving word instance report to '%s'...]\n" % self.instance_freq_report_path)
@@ -1274,10 +1357,7 @@ class AnalyzerDialog(QDialog):
                 self.ui.studyPlanTable.clear()
                 self.ui.studyPlanTable.setRowCount(0)
                 self.ui.studyPlanTable.setSortingEnabled(False)
-                self.ui.studyPlanTable.setColumnCount(10)
-                self.ui.studyPlanTable.setHorizontalHeaderLabels([
-                    "Input", "To Study\nMorphs ", "Cummulative\nMorphs", "Old Morph\nReadability %", "New Morph\nReadability %",
-                    "Old Line\nReadability %", "New Line\nReadability %", "Avg Study\nFreq", "Avg Study\nPer Instance", "New Master\nFreq %"])
+                setColumns(self.ui.studyPlanTable, STUDY_PLAN_COLUMNS)
                 for column in (5, 6):
                     self.ui.studyPlanTable.setColumnHidden(column, not process_lines)
 
@@ -1307,6 +1387,7 @@ class AnalyzerDialog(QDialog):
                     self.ui.studyPlanTable.setItem(row, 7, TableFloat(study_result.avg_freq))
                     self.ui.studyPlanTable.setItem(row, 8, TableFloat(study_result.avg_rate))
                     self.ui.studyPlanTable.setItem(row, 9, TablePercent(new_master_freq))
+                    self.ui.studyPlanTable.item(row, 0).setToolTip(source.name)
 
                     for m in learned_this_source:
                         f.write('\t' + m.morph.show() + '\t[score %d ep_freq %d all_freq %d master_freq %d]\n' % (m.score, m.source_unknown_count, m.unknown_count, m.master_count))
@@ -1373,7 +1454,7 @@ class AnalyzerDialog(QDialog):
                             learned_morphs.extend(learned_this_source)
 
                 self.ui.studyPlanTable.setSortingEnabled(True)
-                self.ui.studyPlanTable.resizeColumnsToContents()
+                fitColumns(self.ui.studyPlanTable)
                 self.buildTotalStudyCount()
                 known_db.save(self.future_known_db_path)
                 mw.progress.finish()

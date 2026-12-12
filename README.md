@@ -24,6 +24,10 @@ Every option is explained in the Preferences window. File paths and database swi
 `morph/config.py`, which also allows overrides per profile, note type and deck. A value saved in the Preferences window
 takes priority over the default in that file, but not over an override.
 
+The Readability Analyzer comes with a Japanese word frequency list, made from the subtitle counts of
+[TUBELEX](https://github.com/naist-nlp/tubelex) (see `morph/data/japanese_frequency_LICENSE.txt`). It is used when no
+Master Frequency List is chosen.
+
 MorphMan supports the following languages:
 
 - languages with spaces: **English**, **Russian**, **Spanish**, **Korean**, **Hindi**, **etc.**
