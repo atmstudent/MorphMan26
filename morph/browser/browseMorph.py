@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 from anki.hooks import addHook
-from anki.lang import _
 from aqt.utils import tooltip
 
 from ..newMorphHelper import focus, focusName, focusQuery
@@ -27,9 +26,8 @@ def post(st):
     
     q = focusQuery(focusField, focusMorphs)
     if q != '':
-        st['b'].form.searchEdit.lineEdit().setText(q)
-        st['b'].onSearchActivated()
-        tooltip(_('Browsing {} morphs'.format(len(focusMorphs))))
+        st['b'].search_for(q)
+        tooltip('Browsing {} morphs'.format(len(focusMorphs)))
     return st
 
 

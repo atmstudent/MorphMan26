@@ -16,7 +16,7 @@ def pre(b):
 
 
 def per(st, n):
-    mats = mw.col.db.list('select ivl from cards where nid = :nid', nid=n.id)
+    mats = mw.col.db.list('select ivl from cards where nid = ?', n.id)
     note_cfg = getFilter(n)
     if note_cfg is None:
         return st

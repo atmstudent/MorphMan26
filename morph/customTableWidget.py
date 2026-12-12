@@ -3,7 +3,7 @@ from aqt.qt import QApplication, QTableWidget, QKeySequence
 class CustomTableWidget(QTableWidget):
 
     def keyPressEvent(self, event):
-        if event.matches(QKeySequence.Copy):
+        if event.matches(QKeySequence.StandardKey.Copy):
             text = ''
             sel_range = self.selectionModel().selection().first()
 

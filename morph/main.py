@@ -240,7 +240,6 @@ def updateNotes(allDb):
     compTag, vocabTag, freshTag, notReadyTag, alreadyKnownTag, priorityTag, tooShortTag, tooLongTag, frequencyTag = tagNames = cfg(
         'Tag_Comprehension'), cfg('Tag_Vocab'), cfg('Tag_Fresh'), cfg('Tag_NotReady'), cfg(
         'Tag_AlreadyKnown'), cfg('Tag_Priority'), cfg('Tag_TooShort'), cfg('Tag_TooLong'), cfg('Tag_Frequency')
-    TAG.register(tagNames)
     badLengthTag = cfg('Tag_BadLength')
 
     # handle secondary databases
@@ -517,7 +516,7 @@ def updateNotes(allDb):
             ts = [tag for tag in ts if tag not in unnecessary]
 
         # update sql db
-        tags_ = TAG.join(TAG.canonify(ts))
+        tags_ = TAG.join(ts)
         flds_ = join_fields(fs)
         if flds != flds_ or tags != tags_:  # only update notes that have changed
             csum = field_checksum(fs[0])

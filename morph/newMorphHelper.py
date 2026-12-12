@@ -1,25 +1,13 @@
 # -*- coding: utf-8 -*-
 import codecs
-import importlib
-
-import aqt.main
-
-if importlib.util.find_spec('anki.scheduler.v1'):
-    from anki.scheduler import v1 as sched
-else:
-    from anki import sched
-
-if importlib.util.find_spec('anki.scheduler.v2'):
-    from anki.scheduler import v2 as schedv2
-else:
-    from anki import schedv2
-
-from anki import hooks
-from anki.hooks import wrap
-from anki.lang import _
-from aqt import reviewer, dialogs
 import re
 
+import aqt.main
+from anki import hooks
+from anki.consts import CARD_TYPE_NEW
+from anki.errors import NotFoundError
+from anki.hooks import wrap
+from aqt import gui_hooks, reviewer, dialogs
 from aqt.utils import tooltip
 
 from . import main
@@ -34,7 +22,6 @@ assert isinstance(mw, aqt.main.AnkiQt)
 # 3 hotkey -> search for all cards with same focus (in browser)
 # 4 in browser -> immediately learn selected cards
 # 5 on show -> highlight morphemes within expression according to how well known
-# 6 on fill -> pull new cards from all child decks at once instead of sequentially
 
 # config aliases
 def CN(note, key): return cfg(key, note.mid)
@@ -57,139 +44,120 @@ def focusQuery(fieldName, focusMorphs):
     return q
 
 
-########## 6 parent deck pulls new cards from all children instead of sequentially (ie. mostly first)
-def my_fillNew(self, recursing=False, _old=None):
-    """If 'new card merged fill' is enabled for the current deck, when we refill we
-    pull from all child decks, sort combined pool of cards, then limit.
-    If disabled, do the standard sequential fill method"""
-    def C(key): return cfg(key, None, self.col.decks.active()[0])
-
-    if not C('new card merged fill'):
-        return _old(self, recursing)
-
-    if self._newQueue:
-        return True
-    if not self.newCount:
-        return False
-
-    self._newQueue = self.col.db.list(
-        '''select id from cards where did in %s and queue = 0 and due >= ? order by due limit ?''' % self._deckLimit(),
-        C('new card merged fill min due'), self.queueLimit )
-    if self._newQueue:
-        self._newQueue.reverse()
-        return True
-
-
-sched.Scheduler._fillNew = wrap(sched.Scheduler._fillNew, my_fillNew, 'around')
-schedv2.Scheduler._fillNew = wrap(schedv2.Scheduler._fillNew, my_fillNew, 'around')
-
 ########## handle skipping for 1-2
-seenMorphs = set()
+# focus morph -> ids of the cards through which it was seen
+seenMorphs = {}
 
 
-def markFocusSeen(self, n):
+def isSeen(focusMorph):
+    """A morph only counts as seen while one of those cards is still answered or marked as known, so that
+    undoing the answer or the mark also forgets the morph"""
+    for card_id in seenMorphs.get(focusMorph, ()):
+        try:
+            card = mw.col.get_card(card_id)
+        except NotFoundError:
+            continue
+        if card.type != CARD_TYPE_NEW or card.note().has_tag(cfg('Tag_AlreadyKnown')):
+            return True
+    return False
+
+
+def markFocusSeen(self, card):
     """Mark a focusMorph as already seen so future new cards with the same focus
     will be skipped. Also prints number of cards to be skipped if enabled"""
     try:
-        focusMorphs = focus(n)
+        focusMorphs = focus(card.note())
     except KeyError:
         return
 
     if len(focusMorphs) == 0:
         return
 
-    seenMorphs.update(focusMorphs)
+    for f in focusMorphs:
+        seenMorphs.setdefault(f, set()).add(card.id)
     q = focusQuery(focusName(), focusMorphs)
-    num_skipped = len(self.mw.col.findNotes(q)) - 1
+    num_skipped = len(self.mw.col.find_notes(q)) - 1
     if num_skipped and cfg('print number of alternatives skipped'):
-        tooltip(_('%d alternatives will be skipped' % num_skipped))
+        tooltip('%d alternatives will be skipped' % num_skipped)
 
 
-def my_getNewCard(self, _old):
-    """Continually call _getNewCard until we get one with a focusMorph we haven't
-    seen before. Also skip bad vocab cards.
+def shouldSkip(card):
+    """Whether this new card should be buried instead of being shown"""
+    def C(key): return cfg(key, None, mw.col.decks.get_current_id())
 
-    :type self: anki.sched.Scheduler | anki.schedv2.Scheduler
-    :type _old: Callable
-    """
+    if card.type != CARD_TYPE_NEW or not C('next new card feature'):
+        return False
 
-    while True:
-        def C(key): return cfg(key, None, self.col.decks.active()[0])
-        if not C('next new card feature'):
-            return _old(self)
-        if not C('new card merged fill'):
-            card = _old(self)  # type: anki.cards.Card
-        else:
-            if not self._fillNew():
-                return
-            card_id = self._newQueue.pop()
-            card = self.col.getCard(card_id)
-            self.newCount -= 1
+    note = card.note()
 
-        if not card:
-            return  # no more cards
-        note = card.note()
+    # find the right morphemizer for this note, so we can apply model-dependent options (modify off == disable
+    # skip feature)
+    from .util import getFilter
+    note_filter = getFilter(note)
 
-        # find the right morphemizer for this note, so we can apply model-dependent options (modify off == disable
-        # skip feature)
-        from .util import getFilter
-        note_filter = getFilter(note)
+    # this note is not configured in any filter -> proceed like normal without MorphMan-plugin
+    # the deck should not be modified -> the user probably doesn't want the 'skip mature' feature
+    if note_filter is None or not note_filter['Modify']:
+        return False
 
-        # this note is not configured in any filter -> proceed like normal without MorphMan-plugin
-        # the deck should not be modified -> the user probably doesn't want the 'skip mature' feature
-        if note_filter is None or not note_filter['Modify']:
-            return card
+    # get the focus morph
+    try:
+        focus_morphs = focus(note)  # field contains either the focusMorph or is empty
+    except KeyError:
+        tooltip('Encountered card without the \'focus morph\' field configured in the preferences. Please check '
+                'your MorphMan settings and note models.')
+        return False  # card has no focusMorph field -> undefined behavior -> just proceed like normal
 
-        # get the focus morph
+    # evaluate all conditions, on which this card might be skipped/buried
+    is_comprehension_card = note.has_tag(cfg('Tag_Comprehension'))
+    is_fresh_vocab = note.has_tag(cfg('Tag_Fresh'))
+    is_already_known = note.has_tag(cfg('Tag_AlreadyKnown'))
+
+    skip_comprehension = cfg('Option_SkipComprehensionCards')
+    skip_fresh = cfg('Option_SkipFreshVocabCards')
+    skip_focus_morph_seen_today = cfg('Option_SkipFocusMorphSeenToday')
+
+    return any([
+        is_comprehension_card and skip_comprehension,
+        is_fresh_vocab and skip_fresh,
+        is_already_known,  # the user requested that the vocabulary does not have to be shown
+        skip_focus_morph_seen_today and any([isSeen(f) for f in focus_morphs]),  # we already learned that/saw that today
+    ])
+
+
+def buryWithoutUndoStep(card):
+    """Bury a skipped card, folding the bury into the previous undo step. Otherwise undo would only unbury the
+    card, which would immediately be skipped and buried again."""
+    last_step = mw.col.undo_status().last_step
+    mw.col.sched.bury_cards([card.id])
+    if last_step:
         try:
-            focus_morphs = focus(note)  # field contains either the focusMorph or is empty
-        except KeyError:
-            tooltip(_('Encountered card without the \'focus morph\' field configured in the preferences. Please check '
-                      'your MorphMan settings and note models.'))
-            return card  # card has no focusMorph field -> undefined behavior -> just proceed like normal
-
-        # evaluate all conditions, on which this card might be skipped/buried
-        is_comprehension_card = note.hasTag(cfg('Tag_Comprehension'))
-        is_fresh_vocab = note.hasTag(cfg('Tag_Fresh'))
-        is_already_known = note.hasTag(cfg('Tag_AlreadyKnown'))
-
-        skip_comprehension = cfg('Option_SkipComprehensionCards')
-        skip_fresh = cfg('Option_SkipFreshVocabCards')
-        skip_focus_morph_seen_today = cfg('Option_SkipFocusMorphSeenToday')
-
-        skip_conditions = [
-            is_comprehension_card and skip_comprehension,
-            is_fresh_vocab and skip_fresh,
-            is_already_known,  # the user requested that the vocabulary does not have to be shown
-            skip_focus_morph_seen_today and any([focus in seenMorphs for focus in focus_morphs]) ,  # we already learned that/saw that today
-        ]
-
-        if not any(skip_conditions):
-            break
-
-        # skip/bury card if any skip condition is true
-        self.buryCards([card.id])
-
-        # the card was quarried from the "new queue" so we have to increase the "new counter" back to its original value
-        self.newCount += 1
-    return card
+            mw.col.merge_undo_entries(last_step)
+        except Exception:  # the previous step is no longer available, keep the bury as its own step
+            pass
 
 
-sched.Scheduler._getNewCard = wrap(sched.Scheduler._getNewCard, my_getNewCard, 'around')
-schedv2.Scheduler._getNewCard = wrap(schedv2.Scheduler._getNewCard, my_getNewCard, 'around')
+def my_getNextCard(self, _old):
+    """Keep fetching the next card, burying new cards which MorphMan wants skipped"""
+    while True:
+        _old(self)
+        if not self.card or not shouldSkip(self.card):
+            return
+        buryWithoutUndoStep(self.card)
+        self.card = None
+
+
+reviewer.Reviewer._get_next_v3_card = wrap(reviewer.Reviewer._get_next_v3_card, my_getNextCard, 'around')
 
 
 ########## 1 - after learning a new focus morph, don't learn new cards with the same focus
-def my_reviewer_answerCard(self, ease):  # 1
-    # type: (reviewer.Reviewer, int) -> None
-    if self.mw.state != "review" or self.state != "answer" or self.mw.col.sched.answerButtons(self.card) < ease:
-        return
-
-    if CN(self.card.note(), 'auto skip alternatives'):
-        markFocusSeen(self, self.card.note())
+def my_reviewer_didAnswerCard(rev, card, ease):  # 1
+    # type: (reviewer.Reviewer, Card, int) -> None
+    if CN(card.note(), 'auto skip alternatives'):
+        markFocusSeen(rev, card)
 
 
-reviewer.Reviewer._answerCard = wrap(reviewer.Reviewer._answerCard, my_reviewer_answerCard, "before")
+gui_hooks.reviewer_did_answer_card.append(my_reviewer_didAnswerCard)
 
 
 ########## 2 - set current card's focus morph as already known and skip alternatives
@@ -199,15 +167,12 @@ def setKnownAndSkip(self):  # 2
     Useful if you see a focusMorph you already know from external knowledge
     """
 
-    self.mw.checkpoint(_("Set already known focus morph"))
+    undo_entry = self.mw.col.add_custom_undo_entry("Set already known focus morph")
     n = self.card.note()
-    n.addTag(cfg('Tag_AlreadyKnown'))
-    n.flush()
-    markFocusSeen(self, n)
-
-    # "new counter" might have been decreased (but "new card" was not answered
-    # so it shouldn't) -> this function recomputes "new counter"
-    self.mw.col.reset()
+    n.add_tag(cfg('Tag_AlreadyKnown'))
+    self.mw.col.update_note(n)
+    self.mw.col.merge_undo_entries(undo_entry)
+    markFocusSeen(self, self.card)
 
     # skip card
     self.nextCard()
@@ -225,8 +190,7 @@ def browseSameFocus(self):  # 3
 
         q = focusQuery(focusName(), focusMorphs)
         b = dialogs.open('Browser', self.mw)
-        b.form.searchEdit.lineEdit().setText(q)
-        b.onSearchActivated()
+        b.search_for(q)
     except KeyError:
         pass
 
@@ -276,7 +240,7 @@ def highlight(txt: str, field, filter: str, ctx) -> str:
     priority_db = main.MorphDb(cfg('path_priority'), ignoreErrors=True).db
 
     note = ctx.note()
-    tags = note.stringTags()
+    tags = note.tags
     filter = getFilter(note)
     if filter is None:
         return txt

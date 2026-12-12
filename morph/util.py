@@ -5,7 +5,7 @@ from os import path
 
 from anki.hooks import addHook
 from anki.notes import Note
-from aqt import mw
+from aqt import gui_hooks, mw
 from aqt.browser import Browser
 from aqt.qt import *
 from aqt.utils import showCritical, showInfo
@@ -51,7 +51,7 @@ addHook('profileLoaded', init_preferences)
 
 def getFilter(note):
     # type: (Note) -> Optional[dict]
-    return getFilterByTagsAndType(note.model()['name'], note.tags)
+    return getFilterByTagsAndType(note.note_type()['name'], note.tags)
 
 
 def getFilterByMidAndTags(mid, tags):
@@ -102,16 +102,16 @@ def doOnNoteSelection(b, preF, perF, postF, progLabel):
     if not st:
         return
 
-    nids = b.selectedNotes()
+    nids = b.selected_notes()
     mw.progress.start(label=progLabel, max=len(nids))
     for i, nid in enumerate(nids):
         mw.progress.update(value=i)
-        n = mw.col.getNote(nid)
+        n = mw.col.get_note(nid)
         st = perF(st, n)
     mw.progress.finish()
 
     st = postF(st)
-    mw.col.updateFieldCache(nids)
+    mw.col.after_note_updates(nids, mark_modified=False, generate_cards=False)
     if not st or st.get('__reset', True):
         mw.reset()
 
@@ -121,9 +121,9 @@ def doOnCardSelection(b, preF, perF, postF):
     if not st:
         return
 
-    cids = b.selectedCards()
+    cids = b.selected_cards()
     for i, cid in enumerate(cids):
-        card = mw.col.getCard(cid)
+        card = mw.col.get_card(cid)
         st = perF(st, card)
 
     st = postF(st)
@@ -141,7 +141,7 @@ def addBrowserItem(menuLabel, func_triggered, tooltip=None, shortcut=None):
         a.triggered.connect(lambda l: func_triggered(b))
         b.form.menuEdit.addAction(a)
 
-    addHook('browser.setupMenus', setupMenu)
+    gui_hooks.browser_menus_did_init.append(setupMenu)
 
 
 def addBrowserNoteSelectionCmd(menuLabel, preF, perF, postF, tooltip=None, shortcut=None, progLabel='Working...'):

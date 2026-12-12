@@ -4,11 +4,6 @@ from anki.hooks import wrap
 
 import importlib
 
-try:
-    from anki.lang import _
-except:
-    pass
-
 
 def onMorphManRecalc():
     from .morph import main
@@ -48,30 +43,30 @@ def main():
 
     # Add recalculate menu button
     a = QAction('&Recalc', mw)
-    a.setStatusTip(_("Recalculate all.db, note fields, and new card ordering"))
-    a.setShortcut(_("Ctrl+M"))
+    a.setStatusTip("Recalculate all.db, note fields, and new card ordering")
+    a.setShortcut("Ctrl+M")
     a.triggered.connect(onMorphManRecalc)
     morphmanSubMenu.addAction(a)
 
     # Add gui preferences menu button
     a = QAction('&Preferences', mw)
-    a.setStatusTip(_("Change inspected cards, fields and tags"))
-    a.setShortcut(_("Ctrl+O"))
+    a.setStatusTip("Change inspected cards, fields and tags")
+    a.setShortcut("Ctrl+O")
     a.triggered.connect(onMorphManPreferences)
     morphmanSubMenu.addAction(a)
 
     # Add gui manager menu button
     a = QAction('&Database Manager', mw)
     a.setStatusTip(
-        _("Open gui manager to inspect, compare, and analyze MorphMan DBs"))
-    a.setShortcut(_("Ctrl+D"))
+        "Open gui manager to inspect, compare, and analyze MorphMan DBs")
+    a.setShortcut("Ctrl+D")
     a.triggered.connect(onMorphManManager)
     morphmanSubMenu.addAction(a)
 
     # Add readability tool menu button
     a = QAction('Readability &Analyzer', mw)
-    a.setStatusTip(_("Check readability and build frequency lists"))
-    a.setShortcut(_("Ctrl+A"))
+    a.setStatusTip("Check readability and build frequency lists")
+    a.setShortcut("Ctrl+A")
     a.triggered.connect(onMorphManReadability)
     morphmanSubMenu.addAction(a)
 

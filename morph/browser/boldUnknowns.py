@@ -2,19 +2,19 @@
 
 from anki.hooks import addHook
 from ..text_utils import bold_unknowns
-from ..util import addBrowserNoteSelectionCmd, getFilterByMidAndTags, runOnce
+from ..util import addBrowserNoteSelectionCmd, mw, getFilterByMidAndTags, runOnce
 from ..preferences import get_preference as cfg
 
 def pre(b): return {'morphemes': []}
 
 
 def per(st, n):
-    mid = n.model()['id']
+    mid = n.mid
     tags = n.tags
 
     notecfg = getFilterByMidAndTags(mid, tags)
     if notecfg is None:
-        return
+        return st
 
     changed = False
 
@@ -24,7 +24,7 @@ def per(st, n):
         changed = changed or (before != n[f])
 
     if changed:
-        n.flush()
+        mw.col.update_note(n)
 
     return st
 

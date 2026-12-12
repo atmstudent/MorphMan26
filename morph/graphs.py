@@ -2,7 +2,6 @@ from collections import namedtuple, defaultdict
 import inspect
 import math
 
-from anki.lang import _
 
 from . import util
 from .morphemes import AnkiDeck
@@ -205,6 +204,7 @@ def _get_reviews(db_table, bucket_size_days, day_cutoff_seconds, num_buckets=Non
 
 def get_stats(self, db_table, bucket_size_days, day_cutoff_seconds, num_buckets=None):
     stats_by_name = defaultdict(list)
+    stats_by_name['all_deck_stats'] = {}
 
     min_bucket_index = 0
     if num_buckets:
@@ -379,12 +379,11 @@ def get_stats(self, db_table, bucket_size_days, day_cutoff_seconds, num_buckets=
     print('v_morphs_marked_known', len(known_v_morph_times))
 
     # Return deck stats for decks with learned morphs
-    stats_by_name['all_deck_stats'] = {}
     for did, deck_stats in all_deck_stats.items():
         if deck_stats.learned.v_morphs or deck_stats.learned.k_morphs or \
            deck_stats.matured.v_morphs or deck_stats.matured.k_morphs or \
            deck_stats.marked.v_morphs or deck_stats.marked.k_morphs:
-            dname = mw.col.decks.nameOrNone(did)
+            dname = mw.col.decks.name_if_exists(did)
             stats_by_name['all_deck_stats'][dname] = deck_stats
 
     added_a_bucket = False
@@ -446,7 +445,7 @@ def morphGraphs(args, kwargs):
         self,
         db_table=self.col.db,
         bucket_size_days=bucket_size_days, num_buckets=num_buckets,
-        day_cutoff_seconds=self.col.sched.dayCutoff)
+        day_cutoff_seconds=self.col.sched.day_cutoff)
 
     result = old(self)
 
@@ -568,7 +567,7 @@ def _plot(self, data, title, subtitle, bucket_size_days,
         cumulative_total += y
         cumulative_data.append((x, cumulative_total))
 
-    txt = self._title(_(title), _(subtitle))
+    txt = self._title(title, subtitle)
 
     graph_data = [dict(data=data, color=color)]
 
@@ -576,7 +575,7 @@ def _plot(self, data, title, subtitle, bucket_size_days,
         graph_data.append(
             dict(data=cumulative_data,
                  color=color,
-                 label=_("Cumulative"),
+                 label="Cumulative",
                  yaxis=2,
                  bars={'show': False},
                  lines=dict(show=True),
@@ -619,14 +618,14 @@ def _plot(self, data, title, subtitle, bucket_size_days,
 
     self._line(
         text_lines,
-        _("Average"),
-        _("%(avg_cards)0.1f morphs/day") % dict(avg_cards=cumulative_total / float(len(data) * bucket_size_days)))
+        "Average",
+        "%(avg_cards)0.1f morphs/day" % dict(avg_cards=cumulative_total / float(len(data) * bucket_size_days)))
 
     if include_cumulative:
         self._line(
             text_lines,
-            _("Total"),
-            _("%(total)d morphs") % dict(total=cumulative_total))
+            "Total",
+            "%(total)d morphs" % dict(total=cumulative_total))
 
     txt += self._lineTbl(text_lines)
 

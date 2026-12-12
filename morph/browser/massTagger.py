@@ -4,14 +4,13 @@ from anki.hooks import addHook
 from anki.utils import strip_html
 from ..morphemes import getMorphemes, MorphDb
 from ..morphemizer import getMorphemizerByName
-from ..util import addBrowserNoteSelectionCmd, getFilter, infoMsg, QInputDialog, QFileDialog, QLineEdit, runOnce
+from ..util import addBrowserNoteSelectionCmd, mw, getFilter, infoMsg, QInputDialog, QFileDialog, QLineEdit, runOnce
 from ..preferences import get_preference as cfg
-from anki.lang import _
 
 
 def pre(b):  # :: Browser -> State
-    note_count = len(b.selectedNotes())
-    tags, ok = QInputDialog.getText(b, 'Enter tags (e.x \"tag1 tag2\")', 'Tags', QLineEdit.Normal, 'hasMorph')
+    note_count = len(b.selected_notes())
+    tags, ok = QInputDialog.getText(b, 'Enter tags (e.x \"tag1 tag2\")', 'Tags', QLineEdit.EchoMode.Normal, 'hasMorph')
     if not ok or not tags:
         return
 
@@ -35,14 +34,14 @@ def per(st, n):  # :: State -> Note -> State
     for field in note_cfg['Fields']:
         for m in getMorphemes(morphemizer, strip_html(n[field]), n.tags):
             if m in st['db'].db:
-                n.addTag(st['tags'])
+                n.add_tag(st['tags'])
                 break
-    n.flush()
+    mw.col.update_note(n)
     return st
 
 
 def post(st):  # :: State -> State
-    tooltip(_('Tagged {} notes containing morphemes in the selected db with "{}" '.format(st['noteCount'], st['tags'])))
+    tooltip('Tagged {} notes containing morphemes in the selected db with "{}" '.format(st['noteCount'], st['tags']))
     return st
 
 
