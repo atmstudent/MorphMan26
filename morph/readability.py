@@ -370,8 +370,8 @@ STUDY_PLAN_COLUMNS = [
     ('New\nLine\n%', 'The share of lines in which you know every word, after studying.'),
     ('Avg\nStudy\nFreq', 'How often the words to study appear in the Master Frequency List, on average. '
                          'Higher means more useful words. 0 without a list.'),
-    ('Study\nper\nWord', 'Words to study divided by all words of the input. Higher means more new words for '
-                         'the same amount of text.'),
+    ('Study\nper\nWord\n%', 'Words to study as a share of all words of the input. Higher means more new words for '
+                            'the same amount of text.'),
     ('New\nMaster\n%', 'Readability of the Master Frequency List after studying this input and the ones before '
                        'it. 0 without a list.'),
 ]
@@ -1457,7 +1457,7 @@ class AnalyzerDialog(QDialog):
                     self.ui.studyPlanTable.setItem(row, 5, TablePercent(old_line_readability))
                     self.ui.studyPlanTable.setItem(row, 6, TablePercent(new_line_readability))
                     self.ui.studyPlanTable.setItem(row, 7, TableFloat(study_result.avg_freq))
-                    self.ui.studyPlanTable.setItem(row, 8, TableFloat(study_result.avg_rate))
+                    self.ui.studyPlanTable.setItem(row, 8, TablePercent(100 * study_result.avg_rate))
                     self.ui.studyPlanTable.setItem(row, 9, TablePercent(new_master_freq))
                     self.ui.studyPlanTable.item(row, 0).setToolTip(source.name)
 

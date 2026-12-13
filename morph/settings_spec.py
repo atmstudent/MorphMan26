@@ -103,6 +103,12 @@ SETTINGS = [
        'Off: they are two words, each learned separately.\n'
        'On: learning either makes both known. A few more cards become ready, but a use you have not really learned '
        'can be counted as known.'),
+    _s(PARSING, 'Words', 'Option_IgnoreReading', 'Same spelling is the same word', 'bool',
+       'MeCab can read a word differently inside a compound: 作り is づくり in アニメ作り, and 袋 is ぶくろ in カット袋. '
+       'A card with 作り or 袋 alone then does not make these known.\n'
+       'Off: a different reading or part of speech makes a different word.\n'
+       'On: only the spelling counts, so this also ignores the part of speech. Words which really differ, such as '
+       '方 read かた or ほう, then become known together.'),
     _s(PARSING, 'Words', 'Option_IgnoreSuspendedLeeches', 'Ignore suspended leeches', 'bool',
        'A leech is a card you keep forgetting, which Anki tags "leech" and can suspend. On: words on suspended '
        'leeches no longer count as learned, so other cards with those words are offered again. Off: they count '

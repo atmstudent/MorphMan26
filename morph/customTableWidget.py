@@ -1,4 +1,6 @@
+from aqt import colors
 from aqt.qt import QAbstractItemView, QApplication, QFrame, QHeaderView, QKeySequence, Qt, QTableView, QTableWidget
+from aqt.theme import theme_manager
 
 class CustomTableWidget(QTableWidget):
     """A table whose first column stays in place while scrolling sideways. As in Qt's "frozen column" example, a
@@ -29,6 +31,11 @@ class CustomTableWidget(QTableWidget):
         frozen.horizontalHeader().setSectionsClickable(True)
         frozen.horizontalHeader().sectionClicked.connect(self._sortByFirstColumn)
 
+        # a line which sets the column in place apart from the ones scrolling under it
+        self.frozenBorder = QFrame(self)
+        self.frozenBorder.setStyleSheet('background: %s;' % theme_manager.var(colors.BORDER_STRONG))
+        self.frozenBorder.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
         self.verticalScrollBar().valueChanged.connect(frozen.verticalScrollBar().setValue)
         frozen.verticalScrollBar().valueChanged.connect(self.verticalScrollBar().setValue)
         self.horizontalHeader().sectionResized.connect(lambda *_args: self._updateFrozen())
@@ -55,6 +62,7 @@ class CustomTableWidget(QTableWidget):
     def _updateFrozen(self):
         columns = self.model().columnCount()
         self.frozen.setVisible(columns > 0)
+        self.frozenBorder.setVisible(columns > 0)
         if not columns:
             return
         for column in range(1, columns):
@@ -63,8 +71,10 @@ class CustomTableWidget(QTableWidget):
         for row in range(self.model().rowCount()):
             self.frozen.setRowHeight(row, self.rowHeight(row))
         self.frozen.horizontalHeader().setFixedHeight(self.horizontalHeader().height())
-        self.frozen.setGeometry(self.frameWidth(), self.frameWidth(), self.columnWidth(0),
-                                self.viewport().height() + self.horizontalHeader().height())
+        height = self.viewport().height() + self.horizontalHeader().height()
+        self.frozen.setGeometry(self.frameWidth(), self.frameWidth(), self.columnWidth(0), height)
+        self.frozenBorder.setGeometry(self.frameWidth() + self.columnWidth(0) - 1, self.frameWidth(), 2, height)
+        self.frozenBorder.raise_()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
