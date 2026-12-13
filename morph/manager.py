@@ -8,8 +8,8 @@ from .UI import MorphemizerComboBox
 from . import adaptiveSubs
 from .morphemes import MorphDb
 from .morphemizer import getAllMorphemizers
-from .util import errorMsg, infoMsg, mw, mkBtn
 from .preferences import get_preference as cfg
+from .util import errorMsg, infoMsg, mw, mkBtn
 
 
 def getPath(le):  # LineEdit -> GUI ()
@@ -45,6 +45,7 @@ class AdaptiveSubWin(QDialog):
         self.unknownFmt = QLineEdit('%(native)s [%(N_k)s] [%(unknowns)s]')
         self.morphemizerComboBox = MorphemizerComboBox()
         self.morphemizerComboBox.setMorphemizers(morphemizers=getAllMorphemizers())
+        self.morphemizerComboBox.setCurrentByName(cfg('DefaultMorphemizer'))
 
         self.vbox.addWidget(QLabel('Mature Format'))
         self.vbox.addWidget(self.matureFmt)
@@ -93,7 +94,7 @@ class MorphMan(QDialog):
     def __init__(self, parent=None):
         super(MorphMan, self).__init__(parent)
         self.mw = parent
-        self.setWindowTitle('Morph Man 3 Manager')
+        self.setWindowTitle('MorphMan Database Manager')
         self.grid = grid = QGridLayout(self)
         self.vbox = vbox = QVBoxLayout()
 
@@ -119,6 +120,7 @@ class MorphMan(QDialog):
         self.db = None
         self.morphemizerComboBox = MorphemizerComboBox()
         self.morphemizerComboBox.setMorphemizers(getAllMorphemizers())
+        self.morphemizerComboBox.setCurrentByName(cfg('DefaultMorphemizer'))
 
         vbox.addSpacing(40)
         vbox.addWidget(self.morphemizerComboBox)

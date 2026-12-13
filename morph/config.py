@@ -12,10 +12,13 @@ default = {
     # the Known Morphs DB and Output Directory chosen in the Readability Analyzer; empty: path_known and path_dbs
     'Option_AnalysisKnownPath': '',
     'Option_AnalysisOutputPath': '',
+    # how text is split into words in the Readability Analyzer and the Database Manager, until
+    # another is chosen
+    'DefaultMorphemizer': 'MecabMorphemizer',
     # fields whose furigana, ruby or kana gives the reading of the words of a note; empty: MeCab's guess
     'Option_ReadingFields': [],
     # rank dictionary expressions which no frequency list has like the rarest word they are made of
-    'Option_EstimateExpressionFrequency': False,
+    'Option_EstimateExpressionFrequency': True,
     # count words which are written the same as one, whatever their reading and part of speech
     'Option_IgnoreReading': False,
     # which entries are joined: 'words', 'grammar' or 'all'

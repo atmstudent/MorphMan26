@@ -21,10 +21,7 @@ class MorphemizerComboBox(QComboBox):
             return None
 
     def setCurrentByName(self, name):
-        active = False
         for i, morphemizer in enumerate(self.morphemizers):
             if morphemizer.getName() == name:
-                active = i
-        if active:
-            self.setCurrentIndex(active)
+                self.setCurrentIndex(i)
 

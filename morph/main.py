@@ -643,6 +643,12 @@ def main(on_done=lambda: None):
     from . import config
     importlib.reload(config)
 
+    if not any(note_filter.get('Read', True) for note_filter in cfg('Filter')):
+        infoMsg('No notes are chosen yet. Open MorphMan > Preferences > Note Filter, choose your note type and the '
+                'field with your text, and tick "Read?" and "Modify?".')
+        on_done()
+        return
+
     def success(_changes):
         on_done()
         mw.toolbar.draw()

@@ -592,7 +592,8 @@ class AnalyzerDialog(QDialog):
 
         # Connect buttons
         default = get_default_preference
-        self.reverts = [Revert(self.ui.morphemizerComboBox, 0)]  # the first morphemizer
+        names = [morphemizer.getName() for morphemizer in getAllMorphemizers()]
+        self.reverts = [Revert(self.ui.morphemizerComboBox, names.index(default('DefaultMorphemizer')))]
         self.reverts += [Revert(control, default(key)) for control, key in (
             (self.ui.inputPathEdit, 'Option_AnalysisInputPath'),
             (self.ui.masterFreqEdit, 'Option_MasterFrequencyListPath'),

@@ -17,10 +17,10 @@ REVIEWING = 'Reviewing'
 PARSING = 'Parsing'
 ORDER = 'Card Order'
 SHORTCUTS = 'Shortcuts'
-TABS = [FIELDS, TAGS, REVIEWING, PARSING, ORDER, SHORTCUTS]
+TABS = [FIELDS, PARSING, ORDER, REVIEWING, TAGS, SHORTCUTS]
 
 TAB_INTROS = {
-    FIELDS: 'On each Recalc, MorphMan writes into these fields of your notes. Enter the field names used by your note '
+    FIELDS: 'MorphMan calls the words it finds "morphs". On each Recalc, it writes into these fields of your notes. Enter the field names used by your note '
             'types. The focus morph field is required in every note type; the others are optional and are skipped if a '
             'note type does not have them.',
     TAGS: 'MorphMan adds and removes these tags on your notes. Use names that you do not use for anything else.',
@@ -34,8 +34,8 @@ TAB_INTROS = {
 
 # the "?" of the note filter table, which is not built from SETTINGS
 FILTER_HELP = [
-    (None, 'Choose which notes MorphMan reads, and in which fields it looks for words. A note matching '
-                      'several filters uses the first one in the list.'),
+    (None, 'Start here: choose which notes MorphMan reads and in which fields it looks for words, then run '
+           'Recalc. A note matching several filters uses the first one in the list.'),
     ('Note type', 'The filter applies to notes of this note type.'),
     ('Tags', 'The filter only applies to notes which have all of these tags. Leave empty for no restriction. '
              'Separate several tags with commas.'),
@@ -119,8 +119,8 @@ SETTINGS = [
        'On: learning either makes both known. A few more cards become ready, but a use you have not really learned '
        'can be counted as known.'),
     _s(PARSING, 'Words', 'Option_IgnoreReading', 'Same spelling is the same word', 'bool',
-       'MeCab can read a word differently inside a compound: 作り is づくり in アニメ作り, and 袋 is ぶくろ in カット袋. '
-       'A card with 作り or 袋 alone then does not make these known.\n'
+       'MeCab, which splits Japanese text, can read a word differently inside a compound: 箱 is ばこ in 弁当箱, and '
+       '袋 is ぶくろ in ゴミ袋. A card with 箱 or 袋 alone then does not make these known.\n'
        'Off: a different reading or part of speech makes a different word.\n'
        'On: only the spelling counts, so this also ignores the part of speech. Words which really differ, such as '
        '方 read かた or ほう, then become known together.'),
@@ -130,8 +130,8 @@ SETTINGS = [
        'according to their interval. Cards you suspended for other reasons count either way.'),
     _s(PARSING, 'Card readings (Japanese)', 'Option_ReadingFields', 'Reading fields', 'list',
        'Fields of your notes which give the reading, such as Reading or Kana. Separate several with commas. MorphMan '
-       'then uses the reading on the card instead of guessing it, so a card read 等[など] makes など known, not '
-       'ひとし.\n'
+       'then uses the reading on the card instead of guessing it, so a card with 辛[から]い makes からい known, not '
+       'つらい. Texts you analyze have no readings, so there it is still guessed.\n'
        'Understood are furigana like 漢字[かんじ], HTML ruby, and plain kana.\n'
        'Leave empty to keep the guesses. Applies at the next Recalc.'),
     _s(PARSING, 'Dictionaries (Japanese)', 'Option_Dictionaries', 'Read dictionary entries as one word',
@@ -146,7 +146,8 @@ SETTINGS = [
        'does not know.', LEVELS),
 
     _s(PARSING, 'Text in brackets', 'Option_IgnoreBracketContents', 'Ignore text in [ ]', 'bool',
-       'For example furigana readings and pitch accent.'),
+       'For example furigana readings, pitch accent and [sound:...] tags. "Reading fields" still reads the '
+       'furigana of the fields named there.'),
     _s(PARSING, 'Text in brackets', 'Option_IgnoreSlimRoundBracketContents', 'Ignore text in ( )', 'bool',
        'For example character names or readings in scripts.'),
     _s(PARSING, 'Text in brackets', 'Option_IgnoreRoundBracketContents', 'Ignore text in Japanese wide （ ）', 'bool',

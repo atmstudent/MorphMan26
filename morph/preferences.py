@@ -140,11 +140,10 @@ def jcfg_default():
 
         # filter for cards that should be analyzed, higher entries have higher priority
         'Filter': [
-            # note type (None means all note types), list of tags, list of morph fields for this note type -> morphemizer, analyze only or modify?
-            {'Type': 'SubtitleMemorize', 'TypeId': None, 'Tags': ['japanese'], 'Fields': ['Expression'],
-             'Morphemizer': 'MecabMorphemizer', 'Read': True, 'Modify': True},
-            {'Type': 'SubtitleMemorize', 'TypeId': None, 'Tags': [], 'Fields': ['Expression'],
-             'Morphemizer': 'SpaceMorphemizer', 'Read': True, 'Modify': True},
+            # note type (None means all note types), list of tags, list of morph fields for this note type -> morphemizer,
+            # analyze only or modify? Nothing is read or changed until the user chooses to.
+            {'Type': None, 'TypeId': None, 'Tags': [], 'Fields': ['Expression'],
+             'Morphemizer': 'MecabMorphemizer', 'Read': False, 'Modify': False},
         ],
 
         # This field lets you dictate string-to-morpheme conversions. This is useful for cases
@@ -180,7 +179,7 @@ def jcfg_default():
         'Option_AlwaysPrioritizeFrequencyMorphs': False,
         # bury/skip all new cards that have a focus morph that was reviewed today/marked as `already known`
         'Option_IgnoreGrammarPosition': False,
-        'Option_IgnoreBracketContents': False,
+        'Option_IgnoreBracketContents': True,  # furigana would be read as more words
         'Option_IgnoreRoundBracketContents': False,
         'Option_IgnoreSlimRoundBracketContents': False,
         'Option_IgnoreSuspendedLeeches': True,

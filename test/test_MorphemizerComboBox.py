@@ -19,6 +19,13 @@ class TestMorphemizerComboBox(unittest.TestCase):
         current = combobox.getCurrent()
         self.assertEqual(current.getDescription(), 'Japanese MorphMan')
 
+    def test_set_first(self):
+        combobox = MorphemizerComboBox()
+        combobox.setMorphemizers(getAllMorphemizers())
+        combobox.setCurrentByName('MecabMorphemizer')
+        combobox.setCurrentByName('SpaceMorphemizer')
+        self.assertEqual(combobox.getCurrent().getName(), 'SpaceMorphemizer')
+
     def test_empty_morphemizer_list(self):
         combobox = MorphemizerComboBox()
         combobox.setMorphemizers([])

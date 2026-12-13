@@ -14,11 +14,12 @@ class TestIgnoreBracketsMorphemizer(unittest.TestCase):
         sentence_1 = "[こんにちは]私の名前は[シャン]です。"
         case_1 = "私の名前はです。"
 
-        self.assertEqual(get_preference('Option_IgnoreBracketContents'), False)
-        self.assertEqual(replaceBracketContents(sentence_1), sentence_1)
-
-        update_preferences({'Option_IgnoreBracketContents': True})
+        # on by default, as furigana would be read as more words
+        self.assertEqual(get_preference('Option_IgnoreBracketContents'), True)
         self.assertEqual(replaceBracketContents(sentence_1), case_1)
+
+        update_preferences({'Option_IgnoreBracketContents': False})
+        self.assertEqual(replaceBracketContents(sentence_1), sentence_1)
 
     def test_ignore_round_brackets_slim(self):
         sentence_1 = "(こんにちは)私の名前は(シャン)です。"
