@@ -7,7 +7,7 @@ sentences with exactly one unknown word ([i+1](https://massimmersionapproach.com
 ## New and improved
 
 - **Works with current Anki.** Recalc runs in the background and can be undone as one step.
-- **Improved Settings** New options, better explanations, buttons to restore default values.
+- **Improved Settings.** New options, better explanations, buttons to restore default values.
 - **Dictionaries (Japanese).** Import Yomitan `.zip` files such as JMdict and JMnedict for better recognition of long expressions and names.
 - **Card readings (Japanese).** Use the reading from your cards (furigana, ruby or kana) so words with multiple readings are accurately recognized.
 - **Better matching (Japanese).** Words MeCab does not know are kept; optionally, words written the same count as one.
