@@ -3,7 +3,6 @@
 MorphMan26 is a fork of [MorphMan](https://github.com/kaegi/MorphMan) by kaegi and contributors, updated for
 **Anki 26**. It is an Anki add-on which tracks the words you know and reorders your new cards, so that you learn
 sentences with exactly one unknown word ([i+1](https://massimmersionapproach.com/table-of-contents/anki/morphman/#glossary)).
-Inside Anki the add-on is still called MorphMan.
 
 ## New and improved
 
