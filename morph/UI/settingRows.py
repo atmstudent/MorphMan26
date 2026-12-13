@@ -1,23 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Widgets for the options in settings_spec: a control with its explanation always visible below it."""
+"""Widgets for the options in settings_spec. Their explanations are shown by the "?" button of their section."""
 import math
 
 from aqt.qt import (QCheckBox, QComboBox, QDoubleSpinBox, QHBoxLayout, QKeySequence, QKeySequenceEdit, QLabel,
-                    QLineEdit, QPalette, QSizePolicy, QSpinBox, Qt, QToolButton, QVBoxLayout, QWidget)
+                    QLineEdit, QSizePolicy, QSpinBox, Qt, QToolButton, QVBoxLayout, QWidget)
 
 _UNITS = [('seconds', 1), ('minutes', 60), ('hours', 3600), ('days', 86400)]
 _BIG = 100000000
-
-
-def intro_label(text):
-    """The introduction at the top of a tab: normal text colour, slightly larger than the options"""
-    label = QLabel(text)
-    label.setWordWrap(True)
-    font = label.font()
-    font.setPointSizeF(font.pointSizeF() * 1.15)
-    label.setFont(font)
-    label.setContentsMargins(0, 12, 0, 12)
-    return label
 
 
 def revert_button(on_click):
@@ -81,14 +70,6 @@ class Revert:
         self.button.setVisible(self._get() != self.default)
 
 
-def description_label(text):
-    label = QLabel(text)
-    label.setTextFormat(Qt.TextFormat.PlainText)
-    label.setWordWrap(True)
-    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
-    return label
-
-
 class SettingRow(QWidget):
     """One option. value() returns the loaded value unchanged unless the user edited the control."""
 
@@ -100,9 +81,7 @@ class SettingRow(QWidget):
         self._loaded_state = None
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 2, 0, 6)
-        layout.setSpacing(1)
-        description = description_label(setting.description)
+        layout.setContentsMargins(0, 2, 0, 2)
 
         self.revert = revert_button(self.restore)
 
@@ -111,14 +90,12 @@ class SettingRow(QWidget):
             self.control = QCheckBox(setting.label)
             row.addWidget(self.control)
             row.addStretch()
-            description.setIndent(24)
         else:
             row.addWidget(QLabel(setting.label))
             row.addStretch()
             self._add_controls(row)
         row.addWidget(self.revert)
         layout.addLayout(row)
-        layout.addWidget(description)
         self._connect_changes()
 
     def _connect_changes(self):

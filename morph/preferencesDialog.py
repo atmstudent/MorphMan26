@@ -7,7 +7,8 @@ from .util import mw, mkBtn, applyMenuShortcuts
 from .preferences import get_preference, get_default_preference, save_preferences
 from .morphemizer import getAllMorphemizers
 from .UI import MorphemizerComboBox
-from .UI.settingRows import SettingRow, description_label, intro_label, revert_button
+from .UI.settingRows import SettingRow, revert_button
+from .UI.help import make_section
 from .UI.dictionaryRow import DictionaryRow
 from . import settings_spec
 
@@ -47,7 +48,6 @@ class PreferencesDialog(QDialog):
     def createNoteFilterTab(self):
         content = QWidget()
         page = QVBoxLayout(content)
-        page.addWidget(intro_label('Choose which notes MorphMan reads, and in which fields it looks for words.'))
         group = QGroupBox('Filters')
         vbox = QVBoxLayout(group)
         page.addWidget(group)
@@ -74,13 +74,8 @@ class PreferencesDialog(QDialog):
         for i, row in enumerate(rowData):
             self.setTableRow(i, row)
 
-        vbox.addWidget(description_label(
-            'A filter applies to notes of its note type that have all of its tags (leave empty for no restriction). '
-            'The fields are split into words by the morphemizer; choose the one for your language.\n'
-            'Read: count the words of these notes. Modify: also write tags, fields and new card order to them.\n'
-            'Separate several tags or fields with commas. A note matching several filters uses the first one in the '
-            'list.'))
         vbox.addWidget(self.tableView)
+        make_section(group, settings_spec.FILTER_HELP)
 
         hbox = QHBoxLayout()
         vbox.addLayout(hbox)
@@ -101,7 +96,6 @@ class PreferencesDialog(QDialog):
     def createSettingsTab(self, tab):
         content = QWidget()
         vbox = QVBoxLayout(content)
-        vbox.addWidget(intro_label(settings_spec.TAB_INTROS[tab]))
 
         rows = []
         groups = {}
@@ -119,8 +113,14 @@ class PreferencesDialog(QDialog):
             rows.append(row)
             self.settingRows[setting.key] = row
 
+        intro = (None, settings_spec.TAB_INTROS[tab])
+        for name, group_layout in groups.items():
+            make_section(group_layout.parentWidget(),
+                         [intro] + [(s.label, s.description) for s in settings_spec.SETTINGS
+                                    if s.tab == tab and s.group == name])
+
         if tab == settings_spec.TAGS:
-            vbox.insertWidget(1, self.createHierarchyOption())
+            vbox.insertWidget(0, self.createHierarchyOption())
 
         restore = QPushButton("Restore defaults on this tab")
         restore.setAutoDefault(False)
@@ -141,11 +141,9 @@ class PreferencesDialog(QDialog):
         row.addStretch()
         row.addWidget(self.hierarchyRevert)
         vbox.addLayout(row)
-        help_text = description_label(
-            'Writes the names below as mm::comprehension instead of mm_comprehension. When you save a new name, '
-            'you are asked whether to rename the tags already on your notes.')
-        help_text.setIndent(24)
-        vbox.addWidget(help_text)
+        make_section(widget, [(self.hierarchyCheckBox.text(),
+                             'Writes the names below as mm::comprehension instead of mm_comprehension. When you save '
+                             'a new name, you are asked whether to rename the tags already on your notes.')])
         self.hierarchyCheckBox.clicked.connect(self.setTagHierarchy)
         return widget
 

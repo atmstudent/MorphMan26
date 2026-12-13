@@ -45,6 +45,7 @@ from . import customTableWidget
 from . import readability_ui
 from . import readability_settings_ui
 from .UI.settingRows import Revert
+from .UI.help import make_section
 
 importlib.reload(customTableWidget)
 importlib.reload(readability_ui)
@@ -322,17 +323,73 @@ def migakuDictDbPath():
 SourceStudyResult = namedtuple('SourceStudyResult', ['old_readability', 'new_readability', 'learned_m', 'total_freq', 'avg_freq', 'avg_rate'])
 SchedulingMorph = namedtuple('SchedulingMorph', ['score', 'master_count', 'unknown_count', 'source_unknown_count', 'count', 'morph'])
 
-def styleDescriptions(dialog):
-    for label in dialog.findChildren(QLabel):
-        if label.objectName().endswith('Description'):
-            label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+# the explanations behind the "?" of each section, by the name of its group box
+ANALYZER_HELP = {
+    'inputGroupBox': [
+        ('Input Directory', 'The folder with the texts or subtitles to analyze.'),
+        ('Morphemizer', 'How text is split into words. Choose the one for your language.'),
+        ('Minimum Frequency', 'Words that appear at least this often in the Master Frequency List are added to the '
+                              'study plan, until the Target is reached.'),
+        ('Target', 'The readability the study plan aims for: the share of the words in a text that you know.'),
+    ],
+    'generalSettingsGroupBox': [
+        ('Master Frequency List', 'Optional. A list of how common each word is: an instance_freq_report.txt file, a '
+                                  'word count report or one word per line, most common first.'),
+        ('Convert and load', 'A word count report or a list of words is converted each time you press Analyze. This '
+                             'button converts it once, saves the result next to it as ..._morphman.txt and uses that '
+                             'instead. It only appears for such lists.'),
+        ('Known Morphs DB', "The .db file with the words you already know, normally MorphMan's known.db."),
+        ('Output Directory', 'The folder where the results are written.'),
+    ],
+    'OutputsGroupBox': [
+        ('Build Study Plan', 'Writes study_plan.txt: the words to learn to reach the Target in each input.'),
+        ('Reset learned morphs after each input',
+         "Normally the plan assumes you learn each input's words before the next one. Turn on to judge every input "
+         'on its own: useful for analysis, not as a study plan.'),
+        ('Set Frequency List', "Writes MorphMan's frequency.txt from the study plan and the Master Frequency List. It "
+                               'takes effect at the next Recalc.'),
+        ('Write Word Report', 'Writes instance_freq_report.txt and morph_freq_report.txt: how often each word '
+                              'appears.'),
+        ('Group By Directory', 'Group the Readability Report and Study Plan by folder instead of by file.'),
+        ('Line Stats (slower)', 'Also calculate readability line by line.'),
+    ],
+}
+ADVANCED_HELP = {
+    'studyPlanGroup': [
+        ('Always add Minimum Frequency morphs',
+         'Put every word with at least the Minimum Frequency into the study plan, even after the Target % is reached. '
+         'Only applies when the Minimum Frequency is above 0.'),
+        ('Always meet Target %',
+         'If the words above the Minimum Frequency are not enough to reach the Target %, add rarer words too. Only '
+         'applies when the Minimum Frequency is above 0.'),
+        ('Optimal order to Master Readability',
+         'Order the inputs so that readability of the Master Frequency List rises fastest, until it reaches this '
+         'value. 0% keeps the normal order.'),
+    ],
+    'frequencyListGroup': [
+        ('Add all missing morphemes',
+         'After the words of the study plan, also add the other unknown words of your inputs to frequency.txt, most '
+         'useful first, so you can study ahead. The Minimum Frequency still applies. Needs Build Study Plan and Set '
+         'Frequency List.'),
+    ],
+    'wordReportGroup': [
+        ('Save Missing Words Report', 'Writes missing_master_word_report.txt: words in the Master Frequency List that '
+                                      'you do not know yet.'),
+        ('Save a Word Report for each input', "Writes a word report for every input into a 'word_reports' folder."),
+        ('Save Readability Corpus DB', 'Writes word_corpus.corpusdb, which can be analysed again later without the '
+                                       'original files.'),
+    ],
+    'extrasGroup': [
+        ('Migaku Dictionary Tags', 'Add MorphMan frequency tags to Migaku Dictionary entries. Needs the Migaku '
+                                   'Dictionary add-on.'),
+        ('Enable Web Service (beta)', 'Lets other programs on this computer ask MorphMan about words. Reopen the '
+                                      'Readability Analyzer for a change to apply.'),
+    ],
+}
 
-# used for Japanese when no Master Frequency List is chosen, built by scripts/build_frequency_list.py
-BUNDLED_JAPANESE_LIST = os.path.join(os.path.dirname(__file__), 'data', 'japanese_frequency.txt')
-
-def bundledFrequencyList(morphemizer):
-    """The frequency list which comes with MorphMan for this language, or None"""
-    return BUNDLED_JAPANESE_LIST if morphemizer.getName() == 'MecabMorphemizer' else None
+def makeSections(dialog, sections):
+    for name, entries in sections.items():
+        make_section(dialog.findChild(QGroupBox, name), entries)
 
 def stylePrimaryButton(button):
     """The main action of a window: large and filled with Anki's primary button colour"""
@@ -403,7 +460,7 @@ class SettingsDialog(QDialog):
         self.mw = parent
         self.ui = readability_settings_ui.Ui_ReadabilitySettingsDialog()
         self.ui.setupUi(self)
-        styleDescriptions(self)
+        makeSections(self, ADVANCED_HELP)
         disable_help_button(self)
 
         # Study Plan Settings
@@ -490,7 +547,7 @@ class AnalyzerDialog(QDialog):
         self.mw = parent
         self.ui = readability_ui.Ui_ReadabilityDialog()
         self.ui.setupUi(self)
-        styleDescriptions(self)
+        makeSections(self, ANALYZER_HELP)
         disable_help_button(self)
         restoreGeom(self, 'morphmanReadability')
         self.ui.splitter.setSizes([460, 640])
@@ -501,11 +558,8 @@ class AnalyzerDialog(QDialog):
         self.ui.morphemizerComboBox.setMorphemizers(getAllMorphemizers())
         self.ui.morphemizerComboBox.setCurrentByName(cfg('DefaultMorphemizer'))
         self.ui.morphemizerComboBox.currentIndexChanged.connect(lambda idx: self.save_morphemizer())
-        self.ui.morphemizerComboBox.currentIndexChanged.connect(lambda idx: self.showBundledList())
-        self.showBundledList()
         self.ui.convertListButton.clicked.connect(lambda _checked: self.convertList())
         self.ui.masterFreqEdit.textChanged.connect(lambda _text: self.showConvertButton())
-        self.ui.masterFreqEdit.textChanged.connect(lambda _text: self.showBundledList())
 
         # Default settings
         self.ui.inputPathEdit.setText(cfg('Option_AnalysisInputPath'))
@@ -551,7 +605,6 @@ class AnalyzerDialog(QDialog):
             (self.ui.processLinesCheckBox, 'Option_ProcessLines'))]
 
         self.showConvertButton()
-        self.showBundledList()
 
         self.ui.analyzeButton.clicked.connect(lambda le: self.onAnalyze())
         self.ui.closeButton.clicked.connect(lambda le: self.close())
@@ -705,13 +758,6 @@ class AnalyzerDialog(QDialog):
         self.ui.studyPlanTable.sortItems(index, order)       
         self.buildTotalStudyCount()
         
-
-    def showBundledList(self):
-        """Say in the empty field, and below it, that there is a list anyway"""
-        bundled = bundledFrequencyList(self.morphemizer()) is not None
-        self.ui.masterFreqEdit.setPlaceholderText('Empty: the included Japanese list' if bundled else '')
-        # the note is about the included list, which is only used when no other one is chosen
-        self.ui.masterFreqEditDescription.setVisible(bundled and not self.ui.masterFreqEdit.text().strip())
 
     def showConvertButton(self):
         self.ui.convertListButton.setVisible(list_needs_converting(self.ui.masterFreqEdit.text()))
@@ -1041,9 +1087,6 @@ class AnalyzerDialog(QDialog):
         # Map from Morpheme -> example sentence
         all_morph_sample = {}
 
-        if not master_freq_path.strip() and bundledFrequencyList(morphemizer):
-            master_freq_path = bundledFrequencyList(morphemizer)
-            self.writeOutput("Using the included Japanese frequency list.\n")
 
         if os.path.isfile(master_freq_path):
             entries, list_format, skipped = self.readFrequencyList(master_freq_path, morphemizer)

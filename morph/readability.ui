@@ -63,9 +63,6 @@
                 <property name="text">
                  <string>Input Directory</string>
                 </property>
-                <property name="toolTip">
-                 <string>The folder with the texts or subtitles to analyze.</string>
-                </property>
                </widget>
               </item>
               <item>
@@ -75,16 +72,10 @@
                   <property name="text">
                    <string>...</string>
                   </property>
-                  <property name="toolTip">
-                   <string>The folder with the texts or subtitles to analyze.</string>
-                  </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QLineEdit" name="inputPathEdit">
-                  <property name="toolTip">
-                   <string>The folder with the texts or subtitles to analyze.</string>
-                  </property>
                  </widget>
                 </item>
                </layout>
@@ -95,9 +86,6 @@
                  <widget class="QLabel" name="dictionaryLabel">
                   <property name="text">
                    <string>Morphemizer</string>
-                  </property>
-                  <property name="toolTip">
-                   <string>How text is split into words. Choose the one for your language.</string>
                   </property>
                  </widget>
                 </item>
@@ -116,9 +104,6 @@
                 </item>
                 <item>
                  <widget class="MorphemizerComboBox" name="morphemizerComboBox">
-                  <property name="toolTip">
-                   <string>How text is split into words. Choose the one for your language.</string>
-                  </property>
                  </widget>
                 </item>
                </layout>
@@ -153,16 +138,6 @@
                  </widget>
                 </item>
                </layout>
-              </item>
-              <item>
-               <widget class="QLabel" name="minFrequencySpinBoxDescription">
-                <property name="text">
-                 <string>Words that appear at least this often in the Master Frequency List are added to the study plan, until the Target is reached.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-               </widget>
               </item>
               <item>
                <layout class="QHBoxLayout" name="targetSpinBoxLayout">
@@ -213,16 +188,6 @@
                 </item>
                </layout>
               </item>
-              <item>
-               <widget class="QLabel" name="targetSpinBoxDescription">
-                <property name="text">
-                 <string>The readability the study plan aims for: the share of the words in a text that you know.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-               </widget>
-              </item>
              </layout>
             </widget>
            </item>
@@ -237,9 +202,6 @@
                 <property name="text">
                  <string>Master Frequency List</string>
                 </property>
-                <property name="toolTip">
-                 <string>A list of how common each word is: an instance_freq_report.txt file, a word count report or one word per line, most common first. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
-                </property>
                </widget>
               </item>
               <item>
@@ -249,16 +211,10 @@
                   <property name="text">
                    <string>...</string>
                   </property>
-                  <property name="toolTip">
-                   <string>A list of how common each word is: an instance_freq_report.txt file, a word count report or one word per line, most common first. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
-                  </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QLineEdit" name="masterFreqEdit">
-                  <property name="toolTip">
-                   <string>A list of how common each word is: an instance_freq_report.txt file, a word count report or one word per line, most common first. Leave empty to use the included list for Japanese, made from YouTube subtitles; its counts, and so the Minimum Frequency, are per 10 million words.</string>
-                  </property>
                  </widget>
                 </item>
                 <item>
@@ -266,30 +222,14 @@
                   <property name="text">
                    <string>Convert and load</string>
                   </property>
-                  <property name="toolTip">
-                   <string>This list is converted each time you press Analyze. Convert it once, save the result next to it as ..._morphman.txt and use that instead.</string>
-                  </property>
                  </widget>
                 </item>
                </layout>
               </item>
               <item>
-               <widget class="QLabel" name="masterFreqEditDescription">
-                <property name="text">
-                 <string>The included Japanese list (TUBELEX) was split with UniDic and lacks some common words, such as でも and すみません.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-               </widget>
-              </item>
-              <item>
                <widget class="QLabel" name="knownMorphsLabel">
                 <property name="text">
                  <string>Known Morphs DB</string>
-                </property>
-                <property name="toolTip">
-                 <string>The .db file with the words you already know, normally MorphMan's known.db.</string>
                 </property>
                </widget>
               </item>
@@ -300,16 +240,10 @@
                   <property name="text">
                    <string>...</string>
                   </property>
-                  <property name="toolTip">
-                   <string>The .db file with the words you already know, normally MorphMan's known.db.</string>
-                  </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QLineEdit" name="knownMorphsEdit">
-                  <property name="toolTip">
-                   <string>The .db file with the words you already know, normally MorphMan's known.db.</string>
-                  </property>
                  </widget>
                 </item>
                </layout>
@@ -318,9 +252,6 @@
                <widget class="QLabel" name="outputFreqLabel">
                 <property name="text">
                  <string>Output Directory</string>
-                </property>
-                <property name="toolTip">
-                 <string>The folder where the results are written.</string>
                 </property>
                </widget>
               </item>
@@ -331,16 +262,10 @@
                   <property name="text">
                    <string>...</string>
                   </property>
-                  <property name="toolTip">
-                   <string>The folder where the results are written.</string>
-                  </property>
                  </widget>
                 </item>
                 <item>
                  <widget class="QLineEdit" name="outputFrequencyEdit">
-                  <property name="toolTip">
-                   <string>The folder where the results are written.</string>
-                  </property>
                  </widget>
                 </item>
                </layout>
@@ -365,35 +290,9 @@
                </widget>
               </item>
               <item>
-               <widget class="QLabel" name="studyPlanCheckBoxDescription">
-                <property name="text">
-                 <string>Writes study_plan.txt: the words to learn to reach the Target in each input.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-                <property name="indent">
-                 <number>24</number>
-                </property>
-               </widget>
-              </item>
-              <item>
                <widget class="QCheckBox" name="resetLearnedAfterEachInputCheckBox">
                 <property name="text">
                  <string>Reset learned morphs after each input</string>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QLabel" name="resetLearnedAfterEachInputCheckBoxDescription">
-                <property name="text">
-                 <string>Normally the plan assumes you learn each input's words before the next one. Turn on to judge every input on its own: useful for analysis, not as a study plan.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-                <property name="indent">
-                 <number>24</number>
                 </property>
                </widget>
               </item>
@@ -408,38 +307,12 @@
                </widget>
               </item>
               <item>
-               <widget class="QLabel" name="frequencyListCheckBoxDescription">
-                <property name="text">
-                 <string>Writes MorphMan's frequency.txt from the study plan and the Master Frequency List. It takes effect at the next Recalc.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-                <property name="indent">
-                 <number>24</number>
-                </property>
-               </widget>
-              </item>
-              <item>
                <widget class="QCheckBox" name="wordReportCheckBox">
                 <property name="text">
                  <string>Write Word Report</string>
                 </property>
                 <property name="checked">
                  <bool>false</bool>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QLabel" name="wordReportCheckBoxDescription">
-                <property name="text">
-                 <string>Writes instance_freq_report.txt and morph_freq_report.txt: how often each word appears.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-                <property name="indent">
-                 <number>24</number>
                 </property>
                </widget>
               </item>
@@ -454,38 +327,12 @@
                </widget>
               </item>
               <item>
-               <widget class="QLabel" name="groupByDirCheckBoxDescription">
-                <property name="text">
-                 <string>Group the Readability Report and Study Plan by folder instead of by file.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-                <property name="indent">
-                 <number>24</number>
-                </property>
-               </widget>
-              </item>
-              <item>
                <widget class="QCheckBox" name="processLinesCheckBox">
                 <property name="text">
                  <string>Line Stats (slower)</string>
                 </property>
                 <property name="checked">
                  <bool>false</bool>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QLabel" name="processLinesCheckBoxDescription">
-                <property name="text">
-                 <string>Also calculate readability line by line.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-                <property name="indent">
-                 <number>24</number>
                 </property>
                </widget>
               </item>

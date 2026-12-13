@@ -32,6 +32,19 @@ TAB_INTROS = {
 }
 
 
+# the "?" of the note filter table, which is not built from SETTINGS
+FILTER_HELP = [
+    (None, 'Choose which notes MorphMan reads, and in which fields it looks for words. A note matching '
+                      'several filters uses the first one in the list.'),
+    ('Note type', 'The filter applies to notes of this note type.'),
+    ('Tags', 'The filter only applies to notes which have all of these tags. Leave empty for no restriction. '
+             'Separate several tags with commas.'),
+    ('Fields', 'The fields which are read. Separate several fields with commas.'),
+    ('Morphemizer', 'How text is split into words. Choose the one for your language.'),
+    ('Read?', 'Count the words of these notes.'),
+    ('Modify?', 'Also write tags, fields and new card order to these notes.'),
+]
+
 TAG_KEYS = [
     'Tag_Vocab', 'Tag_Comprehension', 'Tag_Fresh', 'Tag_NotReady', 'Tag_AlreadyKnown', 'Tag_Priority',
     'Tag_Frequency', 'Tag_TooShort', 'Tag_TooLong']

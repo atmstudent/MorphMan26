@@ -50,19 +50,6 @@
            </widget>
           </item>
           <item>
-           <widget class="QLabel" name="alwaysAddMinimumFreqCheckBoxDescription">
-            <property name="text">
-             <string>Put every word with at least the Minimum Frequency into the study plan, even after the Target % is reached. Only applies when the Minimum Frequency is above 0.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QCheckBox" name="alwaysMeetReadTargettCheckBox">
             <property name="minimumSize">
              <size>
@@ -72,19 +59,6 @@
             </property>
             <property name="text">
              <string>Always meet Target %</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="alwaysMeetReadTargettCheckBoxDescription">
-            <property name="text">
-             <string>If the words above the Minimum Frequency are not enough to reach the Target %, add rarer words too. Only applies when the Minimum Frequency is above 0.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
             </property>
            </widget>
           </item>
@@ -161,19 +135,6 @@
             </item>
            </layout>
           </item>
-          <item>
-           <widget class="QLabel" name="optimalMasterTargetSpinBoxDescription">
-            <property name="text">
-             <string>Order the inputs so that readability of the Master Frequency List rises fastest, until it reaches this value. 0% keeps the normal order.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>0</number>
-            </property>
-           </widget>
-          </item>
          </layout>
         </widget>
        </item>
@@ -199,19 +160,6 @@
             </property>
            </widget>
           </item>
-          <item>
-           <widget class="QLabel" name="fillAllMorphsCheckBoxDescription">
-            <property name="text">
-             <string>After the words of the study plan, also add the other unknown words of your inputs to frequency.txt, most useful first, so you can study ahead. The Minimum Frequency still applies. Needs Build Study Plan and Set Frequency List.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
-            </property>
-           </widget>
-          </item>
          </layout>
         </widget>
        </item>
@@ -229,19 +177,6 @@
            </widget>
           </item>
           <item>
-           <widget class="QLabel" name="saveMissingWordsCheckBoxDescription">
-            <property name="text">
-             <string>Writes missing_master_word_report.txt: words in the Master Frequency List that you do not know yet.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QCheckBox" name="saveSeparateWordReportsCheckBox">
             <property name="text">
              <string>Save a Word Report for each input</string>
@@ -249,35 +184,9 @@
            </widget>
           </item>
           <item>
-           <widget class="QLabel" name="saveSeparateWordReportsCheckBoxDescription">
-            <property name="text">
-             <string>Writes a word report for every input into a 'word_reports' folder.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QCheckBox" name="saveReadabilityDBCheckBox">
             <property name="text">
              <string>Save Readability Corpus DB</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="saveReadabilityDBCheckBoxDescription">
-            <property name="text">
-             <string>Writes word_corpus.corpusdb, which can be analysed again later without the original files.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
             </property>
            </widget>
           </item>
@@ -301,19 +210,6 @@
            </widget>
           </item>
           <item>
-           <widget class="QLabel" name="migakuDictionaryTagsCheckBoxDescription">
-            <property name="text">
-             <string>Add MorphMan frequency tags to Migaku Dictionary entries. Needs the Migaku Dictionary add-on.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QCheckBox" name="webServiceCheckBox">
             <property name="minimumSize">
              <size>
@@ -326,19 +222,6 @@
             </property>
             <property name="text">
              <string>Enable Web Service (beta)</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="webServiceCheckBoxDescription">
-            <property name="text">
-             <string>Lets other programs on this computer ask MorphMan about words. Reopen the Readability Analyzer for a change to apply.</string>
-            </property>
-            <property name="wordWrap">
-             <bool>true</bool>
-            </property>
-            <property name="indent">
-             <number>24</number>
             </property>
            </widget>
           </item>

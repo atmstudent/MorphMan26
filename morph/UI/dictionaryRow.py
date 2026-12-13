@@ -6,7 +6,6 @@ from aqt.qt import (QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QListWi
                     QWidget)
 from aqt.utils import showWarning
 
-from .settingRows import description_label
 from ..dictionaries import import_dictionary, dictionary_folder, DictionaryError, NAMES, OWN, WORDS
 from ..util import mw
 
@@ -23,7 +22,6 @@ class DictionaryRow(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 2, 0, 6)
         layout.addWidget(QLabel(setting.label))
-        layout.addWidget(description_label(setting.description))
 
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
