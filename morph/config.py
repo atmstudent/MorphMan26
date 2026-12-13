@@ -9,6 +9,9 @@ from aqt import mw  # this script isn't imported until profile is loaded
 default = {
     # dictionaries whose entries are read as one word, managed in the Preferences window
     'Option_Dictionaries': [],
+    # the Known Morphs DB and Output Directory chosen in the Readability Analyzer; empty: path_known and path_dbs
+    'Option_AnalysisKnownPath': '',
+    'Option_AnalysisOutputPath': '',
     # count words which are written the same as one, whatever their reading and part of speech
     'Option_IgnoreReading': False,
     # which entries are joined: 'words', 'grammar' or 'all'

@@ -508,7 +508,7 @@ def updateNotes(allDb):
 
         # remove unnecessary tags
         if not cfg('Option_SetNotRequiredTags'):
-            unnecessary = [priorityTag, tooShortTag, tooLongTag]
+            unnecessary = [priorityTag, frequencyTag, tooShortTag, tooLongTag]
             ts = [tag for tag in ts if tag not in unnecessary]
 
         # only update notes that have changed

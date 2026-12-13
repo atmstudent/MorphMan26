@@ -2,8 +2,8 @@
 """Sections which look like those of Anki's deck options: a card with a large heading and a "?" button inside,
 which opens the explanations of its options."""
 from aqt import colors
-from aqt.qt import (QDialog, QDialogButtonBox, QEvent, QFrame, QHBoxLayout, QLabel, QScrollArea, Qt, QToolButton,
-                    QVBoxLayout, QWidget)
+from aqt.qt import (QDialog, QDialogButtonBox, QEvent, QFrame, QHBoxLayout, QLabel, QScrollArea, Qt, QTimer,
+                    QToolButton, QVBoxLayout, QWidget)
 from aqt.theme import theme_manager
 from aqt.utils import disable_help_button
 
@@ -64,11 +64,19 @@ class HelpDialog(QDialog):
         layout.addWidget(buttons)
 
         # tall enough to show everything without scrolling, if the screen allows it
-        width = 680
-        margins = layout.contentsMargins()
-        height = (page.heightForWidth(width - margins.left() - margins.right()) + buttons.sizeHint().height()
-                  + margins.top() + margins.bottom() + layout.spacing())
-        self.resize(width, min(height + 4, int((parent or self).screen().availableGeometry().height() * 0.9)))
+        self._scroll, self._page = scroll, page
+        self.resize(680, 400)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._fit()
+        QTimer.singleShot(0, self._fit)  # again, when the window has its final size and fonts
+
+    def _fit(self):
+        needed = self._page.heightForWidth(self._scroll.viewport().width())
+        height = self.height() + needed - self._scroll.viewport().height()
+        limit = int(self.screen().availableGeometry().height() * 0.9)
+        self.resize(self.width(), max(260, min(height + 8, limit)))
 
 
 class HelpButton(QToolButton):

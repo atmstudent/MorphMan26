@@ -51,6 +51,7 @@ TAG_KEYS = [
 
 # options which do nothing while the given option is off
 DEPENDENTS = {
+    'Option_SetNotRequiredTags': ['Tag_Priority', 'Tag_Frequency', 'Tag_TooShort', 'Tag_TooLong'],
     'next new card feature': [
         'Option_SkipComprehensionCards', 'Option_SkipFreshVocabCards', 'Option_SkipFocusMorphSeenToday',
         'auto skip alternatives', 'print number of alternatives skipped', 'print number of skipped cards'],
@@ -75,19 +76,20 @@ SETTINGS = [
     _s(FIELDS, 'Fields', 'Field_UnknownFreq', 'Unknown frequency', 'text',
        'How often, on average, the unknown words appear in your collection.'),
 
-    _s(TAGS, 'Card type', 'Tag_Vocab', 'Vocabulary card', 'text', 'Exactly one unknown word: the best kind to learn next.'),
-    _s(TAGS, 'Card type', 'Tag_Comprehension', 'Comprehension card', 'text', 'Only mature words: good for sentence practice.'),
-    _s(TAGS, 'Card type', 'Tag_Fresh', 'Fresh vocabulary card', 'text',
+    _s(TAGS, 'Tags', 'Tag_Vocab', 'Vocabulary card', 'text', 'Exactly one unknown word: the best kind to learn next.'),
+    _s(TAGS, 'Tags', 'Tag_Comprehension', 'Comprehension card', 'text', 'Only mature words: good for sentence practice.'),
+    _s(TAGS, 'Tags', 'Tag_Fresh', 'Fresh vocabulary card', 'text',
        'No unknown words, but at least one that is not mature yet.'),
-    _s(TAGS, 'Card type', 'Tag_NotReady', 'Not ready', 'text', 'Two or more unknown words.'),
-    _s(TAGS, 'Extra information', 'Tag_AlreadyKnown', 'Already known', 'text',
+    _s(TAGS, 'Tags', 'Tag_NotReady', 'Not ready', 'text', 'Two or more unknown words.'),
+    _s(TAGS, 'Tags', 'Tag_AlreadyKnown', 'Already known', 'text',
        'Add this tag (or press the "set known and skip" key) to treat all words on the note as mature at the next Recalc.'),
-    _s(TAGS, 'Extra information', 'Tag_Priority', 'Priority', 'text', 'An unknown word is in priority.db.'),
-    _s(TAGS, 'Extra information', 'Tag_Frequency', 'Frequency', 'text', 'An unknown word is in frequency.txt.'),
-    _s(TAGS, 'Extra information', 'Tag_TooShort', 'Too short', 'text', 'Fewer words than the minimum good sentence length.'),
-    _s(TAGS, 'Extra information', 'Tag_TooLong', 'Too long', 'text', 'More words than the maximum good sentence length.'),
-    _s(TAGS, 'Extra information', 'Option_SetNotRequiredTags', 'Add the informational tags', 'bool',
-       'Turn off to leave out the Priority, Too short and Too long tags.'),
+    _s(TAGS, 'Tags', 'Option_SetNotRequiredTags', 'Add the informational tags', 'bool',
+       'Turn off to leave out the Priority, Frequency, Too short and Too long tags.\n'
+       'Notes which have them lose them at the next Recalc.'),
+    _s(TAGS, 'Tags', 'Tag_Priority', 'Priority', 'text', 'An unknown word is in priority.db.'),
+    _s(TAGS, 'Tags', 'Tag_Frequency', 'Frequency', 'text', 'An unknown word is in frequency.txt.'),
+    _s(TAGS, 'Tags', 'Tag_TooShort', 'Too short', 'text', 'Fewer words than the minimum good sentence length.'),
+    _s(TAGS, 'Tags', 'Tag_TooLong', 'Too long', 'text', 'More words than the maximum good sentence length.'),
 
     _s(REVIEWING, 'Skipping new cards', 'next new card feature', 'Skip new cards you do not need', 'bool',
        'Master switch. When off, new cards are never skipped and the options that depend on this are greyed out.'),

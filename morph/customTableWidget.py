@@ -14,6 +14,10 @@ class CustomTableWidget(QTableWidget):
         # long file names mostly differ at the end (episode numbers), so shorten them in the middle
         self.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.setWordWrap(False)
+        # Anki keeps room for the sort arrow on the right of a heading only, which pushes its text off centre
+        self.setStyleSheet('QHeaderView::section { padding-left: 10px; padding-right: 10px; } '
+                           'QHeaderView::up-arrow, QHeaderView::down-arrow { width: 10px; height: 10px; '
+                           'margin-left: -10px; }')
 
         frozen = self.frozen = QTableView(self)
         frozen.setModel(self.model())

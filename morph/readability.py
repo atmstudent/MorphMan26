@@ -327,19 +327,9 @@ SchedulingMorph = namedtuple('SchedulingMorph', ['score', 'master_count', 'unkno
 ANALYZER_HELP = {
     'inputGroupBox': [
         ('Input Directory', 'The folder with the texts or subtitles to analyze.'),
-        ('Morphemizer', 'How text is split into words. Choose the one for your language.'),
         ('Minimum Frequency', 'Words that appear at least this often in the Master Frequency List are added to the '
                               'study plan, until the Target is reached.'),
         ('Target', 'The readability the study plan aims for: the share of the words in a text that you know.'),
-    ],
-    'generalSettingsGroupBox': [
-        ('Master Frequency List', 'Optional. A list of how common each word is: an instance_freq_report.txt file, a '
-                                  'word count report or one word per line, most common first.'),
-        ('Convert and load', 'A word count report or a list of words is converted each time you press Analyze. This '
-                             'button converts it once, saves the result next to it as ..._morphman.txt and uses that '
-                             'instead. It only appears for such lists.'),
-        ('Known Morphs DB', "The .db file with the words you already know, normally MorphMan's known.db."),
-        ('Output Directory', 'The folder where the results are written.'),
     ],
     'OutputsGroupBox': [
         ('Build Study Plan', 'Writes study_plan.txt: the words to learn to reach the Target in each input.'),
@@ -352,6 +342,16 @@ ANALYZER_HELP = {
                               'appears.'),
         ('Group By Directory', 'Group the Readability Report and Study Plan by folder instead of by file.'),
         ('Line Stats (slower)', 'Also calculate readability line by line.'),
+    ],
+    'generalSettingsGroupBox': [
+        ('Morphemizer', 'How text is split into words. Choose the one for your language.'),
+        ('Master Frequency List', 'Optional. A list of how common each word is: an instance_freq_report.txt file, a '
+                                  'word count report or one word per line, most common first.'),
+        ('Convert and load', 'A word count report or a list of words is converted each time you press Analyze. This '
+                             'button converts it once, saves the result next to it as ..._morphman.txt and uses that '
+                             'instead. It only appears for such lists.'),
+        ('Known Morphs DB', "The .db file with the words you already know, normally MorphMan's known.db."),
+        ('Output Directory', 'The folder where the results are written.'),
     ],
 }
 ADVANCED_HELP = {
@@ -438,6 +438,8 @@ def setColumns(table, columns):
     table.setHorizontalHeaderLabels([title for title, _explanation in columns])
     for i, (_title, explanation) in enumerate(columns):
         table.horizontalHeaderItem(i).setToolTip(explanation)
+        # centres every line of a heading which has several
+        table.horizontalHeaderItem(i).setTextAlignment(Qt.AlignmentFlag.AlignCenter)
 
 def fitColumns(table):
     # Qt's own sizing adds wide margins to the headers, so size the columns from their text
@@ -557,7 +559,6 @@ class AnalyzerDialog(QDialog):
         # Init morphemizer
         self.ui.morphemizerComboBox.setMorphemizers(getAllMorphemizers())
         self.ui.morphemizerComboBox.setCurrentByName(cfg('DefaultMorphemizer'))
-        self.ui.morphemizerComboBox.currentIndexChanged.connect(lambda idx: self.save_morphemizer())
         self.ui.convertListButton.clicked.connect(lambda _checked: self.convertList())
         self.ui.masterFreqEdit.textChanged.connect(lambda _text: self.showConvertButton())
 
@@ -568,9 +569,9 @@ class AnalyzerDialog(QDialog):
         self.ui.masterFreqEdit.setText(cfg('Option_MasterFrequencyListPath'))
         self.ui.masterFreqButton.clicked.connect(
             lambda le: getPath(self.ui.masterFreqEdit, "Select Master Frequency List"))
-        self.ui.knownMorphsEdit.setText(cfg('path_known'))
+        self.ui.knownMorphsEdit.setText(cfg('Option_AnalysisKnownPath') or cfg('path_known'))
         self.ui.knownMorphsButton.clicked.connect(lambda le: getPath(self.ui.knownMorphsEdit, "Select Known Morphs DB"))
-        self.ui.outputFrequencyEdit.setText(cfg('path_dbs'))
+        self.ui.outputFrequencyEdit.setText(cfg('Option_AnalysisOutputPath') or cfg('path_dbs'))
         self.ui.outputFrequencyButton.clicked.connect(
             lambda le: getPath(self.ui.outputFrequencyEdit, "Select Output Directory", True))
         self.ui.minFrequencySpinBox.setProperty("value", cfg('Option_DefaultMinimumMasterFrequency'))
@@ -607,7 +608,8 @@ class AnalyzerDialog(QDialog):
         self.showConvertButton()
 
         self.ui.analyzeButton.clicked.connect(lambda le: self.onAnalyze())
-        self.ui.closeButton.clicked.connect(lambda le: self.close())
+        self.cancelled = False
+        self.ui.cancelButton.clicked.connect(lambda le: self.onCancel())
 
         self.ui.studyPlanTable.horizontalHeader().sortIndicatorChanged.connect(self.onStudyPlanSortIndicatorChanged)
 
@@ -639,7 +641,7 @@ class AnalyzerDialog(QDialog):
             self.write('Web Service Listening: ' + str(self.server.isListening()) + '\n')
 
     def restoreDefaults(self):
-        """Show the default values; like any other change here they are saved by Analyze"""
+        """Show the default values; like any other change here Cancel discards them"""
         for revert in self.reverts:
             revert.restore()
 
@@ -734,13 +736,16 @@ class AnalyzerDialog(QDialog):
         self.write('Client %s Disconnected\n' % str(client))
         #self.clients.remove(client)
 
-    def closeEvent(self, *args, **kwargs):
+    def done(self, result):  # Cancel, Escape and closing the window all end here
+        if not self.cancelled:
+            self.saveSettings()
         saveGeom(self, 'morphmanReadability')
         print('closing analyzer')
         if self.server:
             self.clients.clear()
             self.server.close()
             self.server = None
+        super().done(result)
 
     def buildTotalStudyCount(self):
         # Recompute total count based on new sort order
@@ -819,14 +824,33 @@ class AnalyzerDialog(QDialog):
         if skipped:
             self.writeOutput("Left out %d words which the morphemizer does not read as single words.\n" % skipped)
         self.ui.masterFreqEdit.setText(target)
-        update_preferences({'Option_MasterFrequencyListPath': target})
 
     def morphemizer(self):
         return self.ui.morphemizerComboBox.getCurrent()
 
-    def save_morphemizer(self):
-        morphemizer_name = self.morphemizer().getName()
-        update_preferences({'DefaultMorphemizer': morphemizer_name})
+    def onCancel(self):
+        self.cancelled = True
+        self.reject()
+
+    def saveSettings(self):
+        """Keep the settings for the next time"""
+        def chosen(edit, default_key):  # empty while it is the default, so that it follows config.py
+            return '' if edit.text() == cfg(default_key) else edit.text()
+
+        update_preferences({
+            'DefaultMorphemizer': self.morphemizer().getName(),
+            'Option_AnalysisInputPath': self.ui.inputPathEdit.text(),
+            'Option_MasterFrequencyListPath': self.ui.masterFreqEdit.text(),
+            'Option_AnalysisKnownPath': chosen(self.ui.knownMorphsEdit, 'path_known'),
+            'Option_AnalysisOutputPath': chosen(self.ui.outputFrequencyEdit, 'path_dbs'),
+            'Option_DefaultMinimumMasterFrequency': int(self.ui.minFrequencySpinBox.value()),
+            'Option_DefaultStudyTarget': float(self.ui.targetSpinBox.value()),
+            'Option_SaveWordReport': self.ui.wordReportCheckBox.isChecked(),
+            'Option_SaveStudyPlan': self.ui.studyPlanCheckBox.isChecked(),
+            'Option_SaveFrequencyList': self.ui.frequencyListCheckBox.isChecked(),
+            'Option_GroupByDir': self.ui.groupByDirCheckBox.isChecked(),
+            'Option_ProcessLines': self.ui.processLinesCheckBox.isChecked(),
+            'Option_ResetLearnedAfterEachInput': self.ui.resetLearnedAfterEachInputCheckBox.isChecked()})
 
     def clearOutput(self):
         self.ui.outputText.clear()
@@ -1011,20 +1035,6 @@ class AnalyzerDialog(QDialog):
         process_lines = self.ui.processLinesCheckBox.isChecked()
         reset_learned = self.ui.resetLearnedAfterEachInputCheckBox.isChecked()
         
-        # Save updated preferences
-        pref = {}
-        pref['Option_AnalysisInputPath'] = input_path
-        pref['Option_MasterFrequencyListPath'] = master_freq_path
-        pref['Option_DefaultMinimumMasterFrequency'] = self.minimum_master_frequency
-        pref['Option_DefaultStudyTarget'] = self.readability_target
-        pref['Option_SaveWordReport'] = save_word_report
-        pref['Option_SaveStudyPlan'] = save_study_plan
-        pref['Option_SaveFrequencyList'] = save_frequency_list
-        pref['Option_GroupByDir'] = group_by_dir
-        pref['Option_ProcessLines'] = process_lines
-        pref['Option_ResetLearnedAfterEachInput'] = reset_learned
-        update_preferences(pref)
-
         self.source_score_power = cfg('Option_SourceScorePower')
         self.source_score_multiplier = cfg('Option_SourceScoreMultiplier')
         self.proper_nouns_known = cfg('Option_ProperNounsAlreadyKnown')
@@ -1032,7 +1042,7 @@ class AnalyzerDialog(QDialog):
         # Study plan settings
         self.take_all_minimum_frequency_morphs = (self.minimum_master_frequency > 0) and cfg('Option_AlwaysAddMinFreqMorphs')
         self.always_meet_readability_target = (self.minimum_master_frequency > 0) and cfg('Option_AlwaysMeetReadabilityTarget')
-        self.reset_known_for_each_show = cfg('Option_ResetLearnedAfterEachInput')
+        self.reset_known_for_each_show = reset_learned
         self.optimal_master_target = cfg('Option_OptimalMasterTarget')
 
         # Frequency list settings

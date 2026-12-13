@@ -114,13 +114,16 @@ class PreferencesDialog(QDialog):
             self.settingRows[setting.key] = row
 
         intro = (None, settings_spec.TAB_INTROS[tab])
+        extra = {}
+        if tab == settings_spec.TAGS:  # below the names which it rewrites
+            groups['Tags'].addWidget(self.createHierarchyOption())
+            extra['Tags'] = [(self.hierarchyCheckBox.text(),
+                              'Writes the names above as mm::comprehension instead of mm_comprehension. When you save '
+                              'a new name, you are asked whether to rename the tags already on your notes.')]
         for name, group_layout in groups.items():
             make_section(group_layout.parentWidget(),
                          [intro] + [(s.label, s.description) for s in settings_spec.SETTINGS
-                                    if s.tab == tab and s.group == name])
-
-        if tab == settings_spec.TAGS:
-            vbox.insertWidget(0, self.createHierarchyOption())
+                                    if s.tab == tab and s.group == name] + extra.get(name, []))
 
         restore = QPushButton("Restore defaults on this tab")
         restore.setAutoDefault(False)
@@ -132,8 +135,9 @@ class PreferencesDialog(QDialog):
 
     def createHierarchyOption(self):
         """A shortcut which edits the tag names between mm_name and mm::name"""
-        widget = QGroupBox('Card browser')
+        widget = QWidget()
         vbox = QVBoxLayout(widget)
+        vbox.setContentsMargins(0, 2, 0, 2)
         self.hierarchyCheckBox = QCheckBox('Group the tags under "mm" in the card browser')
         self.hierarchyRevert = revert_button(lambda: self.setTagHierarchy(False))
         row = QHBoxLayout()
@@ -141,9 +145,6 @@ class PreferencesDialog(QDialog):
         row.addStretch()
         row.addWidget(self.hierarchyRevert)
         vbox.addLayout(row)
-        make_section(widget, [(self.hierarchyCheckBox.text(),
-                             'Writes the names below as mm::comprehension instead of mm_comprehension. When you save '
-                             'a new name, you are asked whether to rename the tags already on your notes.')])
         self.hierarchyCheckBox.clicked.connect(self.setTagHierarchy)
         return widget
 
