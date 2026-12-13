@@ -19,6 +19,8 @@ from .morphemes import Location, Morpheme
 from . import stats
 from . import util
 from .morphemes import MorphDb, AnkiDeck, getMorphemes, MORPHDB_MIGRATION_MESSAGE
+from .card_reading import apply_card_reading
+from .expressions import expression_parts
 from .morphemizer import getMorphemizerByName
 from .util import printf, mw, errorMsg, infoMsg, getFilterByMidAndTags, getReadEnabledModels, getModifyEnabledModels
 from .preferences import get_preference as cfg, get_preferences
@@ -176,6 +178,12 @@ def mkAllDb(all_db=None):
         if alreadyKnownTag in ts:
             maxmat = max(maxmat, C('threshold_mature') + 1)
 
+        reading = readingFieldData(flds, mid) if mName == 'MecabMorphemizer' else ''
+
+        def wordsOf(value):
+            found = getMorphemes(morphemizer, value, ts)
+            return apply_card_reading(found, value, reading) if reading else found
+
         for fieldName in mid_cfg['Fields']:
             try:  # if doesn't have field, continue
                 fieldValue = extractFieldData(fieldName, flds, mid)
@@ -190,20 +198,26 @@ def mkAllDb(all_db=None):
             assert maxmat!=None, "Maxmat should not be None"
 
             loc = fidDb.get((nid, guid, fieldName), None)
+            if loc and getattr(loc, 'reading', '') != reading:  # read again
+                locDb.pop(loc)
+                loc = None
             if not loc:
                 loc = AnkiDeck(nid, fieldName, fieldValue, guid, maxmat)
-                ms = getMorphemes(morphemizer, fieldValue, ts)
+                loc.reading = reading
+                ms = wordsOf(fieldValue)
                 if ms:  # TODO: this needed? should we change below too then?
                     locDb[loc] = ms
             else:
                 # mats changed -> new loc (new mats), move morphs
                 if loc.fieldValue == fieldValue and loc.maturity != maxmat:
                     newLoc = AnkiDeck(nid, fieldName, fieldValue, guid, maxmat)
+                    newLoc.reading = reading
                     locDb[newLoc] = locDb.pop(loc)
                 # field changed -> new loc, new morphs
                 elif loc.fieldValue != fieldValue:
                     newLoc = AnkiDeck(nid, fieldName, fieldValue, guid, maxmat)
-                    ms = getMorphemes(morphemizer, fieldValue, ts)
+                    newLoc.reading = reading
+                    ms = wordsOf(fieldValue)
                     locDb.pop(loc)
                     locDb[newLoc] = ms
 
@@ -215,6 +229,19 @@ def mkAllDb(all_db=None):
     all_db.addFromLocDb(locDb)
     all_db.meta = old_meta
     return all_db
+
+def readingFieldData(flds, mid):
+    """The first of the reading fields which this note has and is not empty"""
+    for fieldName in cfg('Option_ReadingFields'):
+        try:
+            # not extractFieldData, which would strip the HTML of ruby
+            value = split_fields(flds)[getFieldIndex(fieldName, mid)]
+        except (KeyError, TypeError):  # TypeError: the note type has no field of this name
+            continue
+        if value.strip():
+            return value
+    return ''
+
 
 def filterDbByMat(db, mat):
     """Assumes safe to use cached locDb"""
@@ -271,6 +298,11 @@ def updateNotes(allDb):
         pass
 
     frequencyListLength = len(frequency_map)
+    estimate_expressions = cfg('Option_EstimateExpressionFrequency')
+    frequency_by_word = {}  # position by base form, for the words of expressions
+    if estimate_expressions:
+        for word, index in frequency_map.items():
+            frequency_by_word.setdefault(word.base if frequency_has_morphemes else word, index)
 
     # prefetch cfg for fields
     field_focus_morph = cfg('Field_FocusMorph')
@@ -388,6 +420,7 @@ def updateNotes(allDb):
         priorityDbWeight = C('priority.db weight')
         isPriority = False
         isFrequency = False
+        isEstimated = False
 
         focusMorph = None
 
@@ -410,6 +443,11 @@ def updateNotes(allDb):
 
                 # The bigger this number, the lower mmi becomes
                 usefulness += int(round( frequencyBonus * (1 - focusMorphIndex / frequencyListLength) ))
+            elif estimate_expressions:
+                positions = [frequency_by_word.get(part.base, -1) for part in expression_parts(focusMorph)]
+                if positions and min(positions) >= 0:  # as common as its rarest word at most
+                    isEstimated = True
+                    usefulness += int(round(frequencyBonus * (1 - max(positions) / frequencyListLength)))
 
         # average frequency of unknowns (ie. how common the word is within your collection)
         F_k_avg = F_k // N_k if N_k > 0 else F_k
@@ -441,7 +479,7 @@ def updateNotes(allDb):
             notReadyTag, compTag, vocabTag, freshTag)]
 
         # apply penalty for cards that aren't prioritized for learning
-        if not (isPriority or isFrequency):
+        if not (isPriority or isFrequency or isEstimated):
             usefulness += noPriorityPenalty
 
         # determine card type

@@ -35,6 +35,7 @@ except:
 
 from .morphemes import Morpheme, MorphDb, getMorphemes, altIncludesMorpheme
 from .morphemizer import getAllMorphemizers
+from .expressions import expression_parts
 from .frequency_list import read_frequency_list, save_frequency_list, list_needs_converting, converted_path, \
     is_converted_list, WORD_LIST
 from .preferences import get_preference as cfg, get_default_preference, update_preferences
@@ -321,7 +322,8 @@ def migakuDictDbPath():
     return None
 
 SourceStudyResult = namedtuple('SourceStudyResult', ['old_readability', 'new_readability', 'learned_m', 'total_freq', 'avg_freq', 'avg_rate'])
-SchedulingMorph = namedtuple('SchedulingMorph', ['score', 'master_count', 'unknown_count', 'source_unknown_count', 'count', 'morph'])
+# master_count is that of the Master Frequency List; rank_count the one the word is ranked by, which may be estimated
+SchedulingMorph = namedtuple('SchedulingMorph', ['score', 'master_count', 'rank_count', 'unknown_count', 'source_unknown_count', 'count', 'morph'])
 
 # the explanations behind the "?" of each section, by the name of its group box
 ANALYZER_HELP = {
@@ -337,7 +339,7 @@ ANALYZER_HELP = {
          "Normally the plan assumes you learn each input's words before the next one. Turn on to judge every input "
          'on its own: useful for analysis, not as a study plan.'),
         ('Set Frequency List', "Writes MorphMan's frequency.txt from the study plan and the Master Frequency List. It "
-                               'takes effect at the next Recalc.'),
+                               'takes effect at the next Recalc. You are asked before an existing one is replaced.'),
         ('Write Word Report', 'Writes instance_freq_report.txt and morph_freq_report.txt: how often each word '
                               'appears.'),
         ('Group By Directory', 'Group the Readability Report and Study Plan by folder instead of by file.'),
@@ -948,8 +950,9 @@ class AnalyzerDialog(QDialog):
             master_count = self.master_db.getFuzzyCount(morph, known_db)
             source_count = source_unknown_count + unknown_count
 
-            score = pow(source_count, self.source_score_power) * self.source_score_multiplier + master_count
-            to_learn_morphs.append(SchedulingMorph(morph=morph, count=count, source_unknown_count=source_unknown_count, unknown_count=unknown_count, master_count=master_count, score=score))
+            rank_count = self.rankCount(morph, master_count)
+            score = pow(source_count, self.source_score_power) * self.source_score_multiplier + rank_count
+            to_learn_morphs.append(SchedulingMorph(morph=morph, count=count, source_unknown_count=source_unknown_count, unknown_count=unknown_count, master_count=master_count, rank_count=rank_count, score=score))
 
             if self.debug_output: f.write('  missing: ' + m[0].show() + '\t[score %d ep_freq %d all_freq %d master_freq %d]\n' % (score, source_unknown_count, unknown_count, master_count))
 
@@ -976,7 +979,7 @@ class AnalyzerDialog(QDialog):
                     if self.debug_output: f.write('  known: %s\n' % m.morph.show())
                     continue
 
-                if (iteration == 0) and (m.master_count < self.minimum_master_frequency):
+                if (iteration == 0) and (m.rank_count < self.minimum_master_frequency):
                     if self.debug_output: f.write('  low score: %s [score %d ep_freq %d all_freq %d master_freq %d]\n' % (m.morph.show(), m.score, m.source_unknown_count, m.unknown_count, m.master_count))
                     continue
 
@@ -994,6 +997,13 @@ class AnalyzerDialog(QDialog):
         return learned_this_source, SourceStudyResult(old_readability=old_readability, new_readability=readability, learned_m=learned_m, total_freq=total_freq, avg_freq=avg_freq, avg_rate=avg_rate)
 
 
+    def rankCount(self, morph, master_count):
+        """How common a word is for ranking it: an expression without a count gets that of its rarest word"""
+        if master_count or not self.estimate_expressions:
+            return master_count
+        counts = [self.master_db.getFuzzyCount(part, None) for part in expression_parts(morph)]
+        return min(counts) if counts else 0
+
     def unplannedMorphs(self, sources, known_db, unknown_db):
         """The unknown words of the inputs which are not in the study plan, the most useful ones first"""
         found = {}
@@ -1002,15 +1012,24 @@ class AnalyzerDialog(QDialog):
                 if morph in found or known_db.matches(morph) or (self.proper_nouns_known and morph.isProperNoun()):
                     continue
                 master_count = self.master_db.getFuzzyCount(morph, self.orig_known_db)
-                if master_count < self.minimum_master_frequency:
+                rank_count = self.rankCount(morph, master_count)
+                if rank_count < self.minimum_master_frequency:
                     continue
                 count = unknown_db.getFuzzyCount(morph, None)
-                score = pow(count, self.source_score_power) * self.source_score_multiplier + master_count
-                found[morph] = SchedulingMorph(morph=morph, count=count, source_unknown_count=count,
-                                               unknown_count=count, master_count=master_count, score=score)
+                score = pow(count, self.source_score_power) * self.source_score_multiplier + rank_count
+                found[morph] = SchedulingMorph(morph=morph, count=count, source_unknown_count=count, score=score,
+                                               unknown_count=count, master_count=master_count, rank_count=rank_count)
         return sorted(found.values(), key=lambda x: x.score, reverse=True)
 
+    def mayWriteFrequencyList(self):
+        """False if there is a frequency.txt which the user wants to keep"""
+        path = os.path.normpath(self.ui.outputFrequencyEdit.text() + '/frequency.txt')
+        return not os.path.isfile(path) or askUser(
+            '%s already exists and will be overwritten. Replace it?\n\nIf you answer no, the analysis runs without '
+            'writing it.' % path, parent=self, title='Set Frequency List')
+
     def onAnalyze(self):
+        self.write_frequency_list = self.ui.frequencyListCheckBox.isChecked() and self.mayWriteFrequencyList()
         with self.busy(self.ui.analyzeButton, 'Analyzing...', 'Loading word lists...'):
             self.analyze()
 
@@ -1030,7 +1049,7 @@ class AnalyzerDialog(QDialog):
         output_path = self.ui.outputFrequencyEdit.text()
         save_word_report = self.ui.wordReportCheckBox.isChecked()
         save_study_plan = self.ui.studyPlanCheckBox.isChecked()
-        save_frequency_list = self.ui.frequencyListCheckBox.isChecked()
+        write_frequency_list = self.write_frequency_list
         group_by_dir = self.ui.groupByDirCheckBox.isChecked()
         process_lines = self.ui.processLinesCheckBox.isChecked()
         reset_learned = self.ui.resetLearnedAfterEachInputCheckBox.isChecked()
@@ -1038,6 +1057,7 @@ class AnalyzerDialog(QDialog):
         self.source_score_power = cfg('Option_SourceScorePower')
         self.source_score_multiplier = cfg('Option_SourceScoreMultiplier')
         self.proper_nouns_known = cfg('Option_ProperNounsAlreadyKnown')
+        self.estimate_expressions = cfg('Option_EstimateExpressionFrequency')
 
         # Study plan settings
         self.take_all_minimum_frequency_morphs = (self.minimum_master_frequency > 0) and cfg('Option_AlwaysAddMinFreqMorphs')
@@ -1584,7 +1604,7 @@ class AnalyzerDialog(QDialog):
                 known_db.save(self.future_known_db_path)
                 mw.progress.finish()
 
-        if save_frequency_list:
+        if write_frequency_list:
             self.writeOutput("\n[Saving frequency list to '%s'...]\n" % self.frequency_list_path)
             with open(self.frequency_list_path, 'wt', encoding='utf-8') as f:
                 f.write("#study_plan_frequency\t1.0\n")

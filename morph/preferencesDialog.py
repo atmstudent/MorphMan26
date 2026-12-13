@@ -10,6 +10,7 @@ from .UI import MorphemizerComboBox
 from .UI.settingRows import SettingRow, revert_button
 from .UI.help import make_section
 from .UI.dictionaryRow import DictionaryRow
+from .UI.listsRow import ListsRow
 from . import settings_spec
 
 # only for jedi-auto-completion
@@ -120,6 +121,17 @@ class PreferencesDialog(QDialog):
             extra['Tags'] = [(self.hierarchyCheckBox.text(),
                               'Writes the names above as mm::comprehension instead of mm_comprehension. When you save '
                               'a new name, you are asked whether to rename the tags already on your notes.')]
+        if tab == settings_spec.ORDER:
+            name = 'Frequency and priority words'
+            self.listsRow = ListsRow(lambda: self.rowGui[0]['morphemizerComboBox'].getCurrent())
+            groups[name].insertWidget(0, self.listsRow)
+            extra[name] = [
+                ('Frequency list', 'Words in the order you want to learn them, saved as frequency.txt. Import a text '
+                                   'with one word per line, most common first, a word count report or a study plan. '
+                                   'The Readability Analyzer can also write it, with "Set Frequency List".'),
+                ('Priority words', 'Words which get the Priority word bonus, saved as priority.db. Import any text: '
+                                   'every word in it counts.'),
+                ('Import and Remove', 'These act at once, also if you press Cancel. Run Recalc afterwards.')]
         for name, group_layout in groups.items():
             make_section(group_layout.parentWidget(),
                          [intro] + [(s.label, s.description) for s in settings_spec.SETTINGS

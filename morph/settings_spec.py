@@ -128,6 +128,12 @@ SETTINGS = [
        'A leech is a card you keep forgetting, which Anki tags "leech" and can suspend. On: words on suspended '
        'leeches no longer count as learned, so other cards with those words are offered again. Off: they count '
        'according to their interval. Cards you suspended for other reasons count either way.'),
+    _s(PARSING, 'Card readings (Japanese)', 'Option_ReadingFields', 'Reading fields', 'list',
+       'Fields of your notes which give the reading, such as Reading or Kana. Separate several with commas. MorphMan '
+       'then uses the reading on the card instead of guessing it, so a card read 等[など] makes など known, not '
+       'ひとし.\n'
+       'Understood are furigana like 漢字[かんじ], HTML ruby, and plain kana.\n'
+       'Leave empty to keep the guesses. Applies at the next Recalc.'),
     _s(PARSING, 'Dictionaries (Japanese)', 'Option_Dictionaries', 'Read dictionary entries as one word',
        'dictionaries',
        'MeCab splits many expressions and names into pieces, such as 手に入れる into three words. Where the pieces '
@@ -166,6 +172,11 @@ SETTINGS = [
        'Show cards with words from frequency.txt or priority.db first, even if they have more than one unknown word.'),
     _s(ORDER, 'New card order', 'only update k+2 and below', 'Leave hard notes untouched', 'bool',
        'Do not update notes with three or more unknown words. Fewer notes change, so syncing is lighter.'),
+    _s(ORDER, 'Frequency and priority words', 'Option_EstimateExpressionFrequency',
+       'Estimate the frequency of expressions', 'bool',
+       'Expressions from your dictionaries are rarely in frequency lists, and then rank as if nobody used them.\n'
+       'On: such an expression ranks like the rarest word it is made of, both here and in the Readability '
+       'Analyzer. An expression is never more common than that, but may be much rarer.'),
     _s(ORDER, 'Sentence length', 'min good sentence length', 'Minimum good length (words)', 'int',
        'Shorter sentences are ranked later. Every different word counts once; in Japanese, particles and verb '
        'endings are words too.'),

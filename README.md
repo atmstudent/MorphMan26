@@ -32,6 +32,12 @@ For Japanese, you can import dictionaries under **Preferences > Parsing**: Yomit
 JMnedict) or a text file with one word per line. Where the pieces MeCab splits a text into together are an entry, they
 count as one word. A setting chooses how strictly this is done. Run Recalc after changing either.
 
+Under **Preferences > Parsing > Card readings**, name the fields which give the reading of your words (furigana like
+`漢字[かんじ]`, HTML ruby or plain kana). MorphMan then uses it instead of MeCab's guess.
+
+**Preferences > Card Order > Frequency and priority words** imports `frequency.txt` (words in the order to learn them)
+and `priority.db` (words which get a bonus) from text files.
+
 MorphMan supports the following languages:
 
 - languages with spaces: **English**, **Russian**, **Spanish**, **Korean**, **Hindi**, **etc.**
