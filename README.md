@@ -2,7 +2,7 @@
 
 MorphMan26 is a fork of [MorphMan](https://github.com/kaegi/MorphMan) by kaegi and contributors, updated for
 **Anki 26**. It is an Anki add-on which tracks the words you know and reorders your new cards, so that you learn
-sentences with exactly one unknown word ([i+1](https://massimmersionapproach.com/table-of-contents/anki/morphman/#glossary)).
+sentences with exactly one unknown word (i+1).
 
 ## New and improved
 
@@ -17,7 +17,7 @@ sentences with exactly one unknown word ([i+1](https://massimmersionapproach.com
 ## Installation
 
 1. Disable or remove the original MorphMan add-on.
-2. Put this folder into Anki's add-on folder as `addons21/MorphMan`, or choose the .zip in _Tools > Add-ons > Install from file_.
+2. Download this Github repository. Put the folder into Anki's add-on folder as `addons21/MorphMan`, or choose the `.zip` in _Tools > Add-ons > Install from file_.
 3. Restart Anki. MorphMan appears under _Tools_.
 
 Coming from MorphMan: your settings, fields, tags and the databases in your profile's `dbs` folder (including
